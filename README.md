@@ -17,11 +17,14 @@ Some of these results may already have been obtained independently. We would be 
 
 Each manuscript can be read and compiled on its own. GPT-6.3 Astra generated the initial drafts of both manuscripts.
 
-## Part I in Lean 4
+## Lean Formalization
 
-The [Lean sources](formalization/subcritical/) address the joint Gaussian limit in **Theorem 1.1** for each fixed $m>0$ and every fixed $0<\lambda<\sqrt{2}\,\pi$. The range includes couplings on both sides of $2\pi/\sqrt{3}$. The spectral count, the mass-shift result and the Taylor approximations are separate claims. Formalization of the critical window in Part II is in progress.
+- **Part I (Subcritical)** — [Lean 4 source files](formalization/subcritical/) are available for Theorem 1.1 throughout the fixed subcritical regime.
+- **Part II (Critical)** — Lean formalization is currently in progress.
 
-Start with [the uniform theorem](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24) and the [guide to the definitions, build and axiom audit](formalization/subcritical/README.md). We invite readers to reproduce the build and compare the Lean statements with the paper. The v0.6 packaging checks covered file integrity and local imports. A fresh Lean build and axiom audit remain to be confirmed.
+In Part I, Theorem 1.1 gives the joint Gaussian limit for each fixed $m>0$ and every fixed $0<\lambda<\sqrt{2}\,\pi$. This range includes couplings on both sides of $2\pi/\sqrt{3}$. The spectral count, the mass-shift result and the Taylor approximations are separate claims.
+
+To review Part I, start with [the uniform theorem](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24) and the [guide to the definitions, build and axiom audit](formalization/subcritical/README.md). We invite readers to reproduce the build and compare the Lean statements with the paper. The v0.6 packaging checks covered file integrity and local imports. A fresh Lean build and axiom audit remain to be confirmed.
 
 ## The renormalization group method
 
