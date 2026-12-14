@@ -1,0 +1,42 @@
+# TeX intermediates. Keep both manuscript PDFs in version control.
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex*
+*.toc
+*.xdv
+*.dvi
+*.pdfsync
+*.fdb
+*.bak
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+*.zip
+build/
+
+# Local tools and caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+
+# Lean and Lake. Keep lean-toolchain and lake-manifest.json in version control.
+.lake/
+*.olean
+*.ilean
+*.olean.private
+*.olean.server
+*.trace
