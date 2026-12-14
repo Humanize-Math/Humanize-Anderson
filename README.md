@@ -4,7 +4,7 @@
 
 ## Project Initiators
 
-Yu Deng · [HuaXiang Lü](https://github.com/Lyuhuaxiang) · [Hao Shen](https://github.com/pkushenhao) · [Rongchan Zhu](https://github.com/rongchanzhu) · [Xiangchan Zhu](https://github.com/xiangchanzhu)
+[Yu Deng](https://github.com/HachiriTomoko) · [HuaXiang Lü](https://github.com/Lyuhuaxiang) · [Hao Shen](https://github.com/pkushenhao) · [Rongchan Zhu](https://github.com/rongchanzhu) · [Xiangchan Zhu](https://github.com/xiangchanzhu)
 
 Authorship of any future paper remains open.
 
