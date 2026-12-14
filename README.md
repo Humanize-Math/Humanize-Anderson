@@ -2,9 +2,11 @@
 
 **Two preliminary manuscripts for independent review · v0.6 · 14 December 2026**
 
-The results and arguments in both manuscripts were obtained by AI in the course of our exploration of these problems. **We are still digesting the arguments and checking the details.** We are sharing the drafts to invite discussion, corrections and independent verification.
+The results and arguments in both manuscripts were obtained by AI in the course of our exploration of these problems. **We are still digesting the arguments and checking the details.** We welcome corrections.
 
-Some of these results, particularly in the subcritical regime, may already have been obtained independently. We would be glad to hear about related work, including work in progress, and to acknowledge it appropriately.
+Our main motivation in sharing these manuscripts is to facilitate mathematical discussion and verification. We make no claim of priority.
+
+Some of these results may already have been obtained independently. We would be glad to hear about related work, including work in progress, and to acknowledge it appropriately.
 
 | Manuscript | Main question | Files |
 | --- | --- | --- |
