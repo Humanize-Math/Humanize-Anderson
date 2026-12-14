@@ -71,7 +71,7 @@ Part II §19 gives a new argument for independent review. Theorem 19.1 claims th
 - Sections 19.2–19.4 use a calibrated constant mode for the mass and an average over nonzero Fourier modes for the coupling.
 - Section 19.5 recovers the coupling first, then uses that value to calibrate the mass. The construction still uses a deterministic reference family.
 
-An intrinsic characterization analogous to [Tsai's SHF axioms](https://arxiv.org/pdf/2410.14657#page=2) remains open. The estimates for the recovery statistics concern samples of the limit law. They do not give a convergence rate in the original cutoff.
+The estimates for the recovery statistics concern samples of the limit law. They do not give a convergence rate in the original cutoff.
 
 ## Joining the review
 
