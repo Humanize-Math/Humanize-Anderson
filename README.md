@@ -2,6 +2,14 @@
 
 **Two preliminary manuscripts for independent review · v0.6 · 14 December 2026**
 
+## Project Initiators
+
+Yu Deng · [HuaXiang Lü](https://github.com/Lyuhuaxiang) · [Hao Shen](https://github.com/pkushenhao) · [Rongchan Zhu](https://github.com/rongchanzhu) · [Xiangchan Zhu](https://github.com/xiangchanzhu)
+
+Authorship of any future paper remains open.
+
+## Manuscripts
+
 The results and arguments in both manuscripts were obtained by AI in the course of our exploration of these problems. **We are still digesting the arguments and checking the details.** We welcome corrections.
 
 Our main motivation in sharing these manuscripts is to facilitate mathematical discussion and verification. We make no claim of priority.
@@ -77,8 +85,6 @@ Part II §19 gives a new argument for independent review. Theorem 19.1 claims th
 The estimates for the recovery statistics concern samples of the limit law. They do not give a convergence rate in the original cutoff.
 
 ## Joining the review
-
-Yu Deng, HuaXiang Lü, Hao Shen, Rongchan Zhu and Xiangchan Zhu initiated **Humanize-Anderson**. Authorship of any future paper remains open.
 
 Choose a question in [the review guide](REVIEW.md) or any passage in either paper. Open an issue with the part, version and statement number, or suggest an edit in a pull request. References to related work and simpler explanations are welcome. The [Python checks](checks/) cover selected finite calculations in Part II.
 
