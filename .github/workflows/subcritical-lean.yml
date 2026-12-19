@@ -1,0 +1,59 @@
+name: Subcritical Lean
+
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  subcritical:
+    name: Build and audit Part I
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+        working-directory: formalization/subcritical
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install elan
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan.tar.gz" | sha256sum -c -
+          tar -xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache project build outputs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/subcritical/.lake/build
+          key: subcritical-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formalization/subcritical/lean-toolchain', 'formalization/subcritical/lake*') }}-${{ hashFiles('formalization/subcritical/**/*.lean') }}
+          restore-keys: |
+            subcritical-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formalization/subcritical/lean-toolchain', 'formalization/subcritical/lake*') }}-
+
+      - name: Use lean-toolchain and download the Mathlib cache
+        run: |
+          lean --version
+          lake exe cache get
+
+      - name: Build the subcritical theorem and counterterm shift
+        id: build
+        run: lake build
+
+      - name: Audit the main theorem (V9Audit)
+        run: lake env lean V9Audit.lean
+
+      - name: Audit the counterterm shift (ShiftAudit)
+        # Report both results even if the main theorem audit fails.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: lake env lean ShiftAudit.lean
