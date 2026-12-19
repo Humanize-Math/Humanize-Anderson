@@ -2,7 +2,7 @@
 
 This package provides Lean 4 source for the joint Gaussian fluctuation limit in [Part I, Theorem 1.1, equation (1.1)](../../Anderson4D-I-Subcritical.tex#L169-L184) of the [v0.6 manuscript](../../Anderson4D-I-Subcritical.pdf). The suffix `v9` in the Lean declarations refers to the earlier working draft. The Lake package retains the internal name `anderson4d` and the original module names.
 
-The mass $m>0$ and the coupling $0<\lambda<\sqrt{2}\,\pi$ are **fixed** as $\varepsilon\downarrow0$. This covers both sides of the spectral threshold $2\pi/\sqrt3$ within that interval. The main declarations concern the joint law. The eigenvalue count in Corollary 9.1, the mass-shift result and the Taylor approximation results require separate arguments. The critical window of Part II is outside the scope of this package.
+The mass $m>0$ and the coupling $0<\lambda<\sqrt{2}\,\pi$ are **fixed** as $\varepsilon\downarrow0$. This covers both sides of the spectral threshold $2\pi/\sqrt3$ within that interval. The main declarations concern the joint law. A separate theorem covers the [dependence on the counterterm](#dependence-on-the-counterterm) in §11.1. The eigenvalue count in Corollary 9.1 and the Taylor approximation results require separate arguments. The critical window of Part II is outside the scope of this package.
 
 ## Where to start
 
@@ -30,9 +30,23 @@ The independent copy $\xi'$ comes from the second coordinate of a product probab
 
 Compare the [definition of the event and the cutoff](../../Anderson4D-I-Subcritical.tex#L534-L540) with the Lean estimate. The [activation probability bound](FixedMass/PhysicalContinuationTails.lean#L44-L49) uses $e_r(x)<5\delta$. The cutoff vanishes at equality, so this suffices for [actual activation](FixedMass/PhysicalCandidateLatePhase.lean#L93-L98). A bound for the full closed event $e_r(x)\leq 5\delta$ does not follow from this step alone.
 
+## Dependence on the counterterm
+
+[`FixedMass.fixed_mass_counterterm_shift`](FixedMass/ShiftFromMain.lean#L19) proves the claim in [Part I, §11.1](../../Anderson4D-I-Subcritical.tex#L3989-L3998). Take the counterterm $C_\varepsilon$ from Theorem 1.1. For any deterministic $d_\varepsilon\to d\in\mathbb R$, set $\widetilde A_\varepsilon=A_\varepsilon+g d_\varepsilon I$. Then
+
+$$
+\frac{\widetilde A_\varepsilon^{-1}-G}{g}
+\Longrightarrow
+\beta_\lambda^{-2}G M_{\mathcal W}G-d\beta_\lambda^{-1}G^2.
+$$
+
+This is convergence in law of the second component in $\mathcal D'(\mathbb T^4\times\mathbb T^4)$ with the strong dual topology. The centering condition applies to the original $C_\varepsilon$.
+
+The [change of measure](FixedMass/MassShiftLimit.lean#L29) translates the constant noise coordinate by $-d_\varepsilon$. The proof [truncates the Gaussian density ratio](FixedMass/GaussianTilt.lean#L151) to pass to the limit. A [separate lemma](FixedMass/GaussianTilt.lean#L38-L50) verifies the second-moment bound in the manuscript. See [the kernel translation](FixedMass/ShiftKernel.lean#L90) and [the convergence proof](FixedMass/ShiftKernelLaw.lean#L140).
+
 ## Build and audit
 
-The v0.6 bundle preserves all 2,288 Lean files and the three toolchain and dependency files from the supplied source archive. Its local import graph has been checked. A fresh build and axiom audit have yet to be reproduced for this bundle.
+The v0.6 bundle preserves all 2,288 Lean files and the three toolchain and dependency files from the supplied source archive. The packaging checks covered the local import graph.
 
 Install [elan](https://github.com/leanprover/elan) and Git. From the repository root, run
 
@@ -43,10 +57,19 @@ lake build
 lake env lean V9Audit.lean
 ```
 
+To check the counterterm shift, run these additional commands in `formalization/subcritical`.
+
+```sh
+lake build FixedMass.ShiftFromMain
+lake env lean ShiftAudit.lean
+```
+
+[`ShiftAudit.lean`](ShiftAudit.lean) checks the axioms for the shift theorem and the Gaussian second-moment bound. It also checks that the proof uses `fixed_mass_v9_uniform`.
+
 [lean-toolchain](lean-toolchain) selects Lean 4.19.0. [lake-manifest.json](lake-manifest.json) pins Mathlib v4.19.0 and its dependencies. The first run needs network access. The Mathlib cache covers library dependencies. Expect a substantial first build of the project sources.
 
 [Subcritical.lean](Subcritical.lean) imports the proof and the supporting observable and Sobolev results. The [FixedMass](FixedMass/) directory contains the fixed-mass argument. [PAM4D](PAM4D/) contains the supporting modules used from the earlier four-dimensional PAM development. Both are part of this Lake package.
 
 [V9Audit.lean](V9Audit.lean) displays the two public theorem types, the definitions of the operator and its inverse, the test formulas and the axiom reports. It checks that the proof uses the listed intermediate results and that neither public theorem takes the Talenti inequality as a direct premise. The expected axioms for the main declarations are `propext`, `Classical.choice` and `Quot.sound`.
 
-The Lean development was produced with AI assistance. Independent checks of the build and of the correspondence between the Lean definitions and the manuscript are welcome. See the [review guide](../../REVIEW.md) for questions and the [contribution guide](../../CONTRIBUTING.md) for reporting an issue.
+The original Lean development used AI assistance. OpenAI Codex (GPT-6) wrote the counterterm shift extension, its audit and its documentation, and ran the checks. Human input for this extension was limited to selecting the task and directing the work. Independent checks of the build and of the correspondence between the Lean definitions and the manuscript are welcome. See the [review guide](../../REVIEW.md) for questions and the [contribution guide](../../CONTRIBUTING.md) for reporting an issue.
