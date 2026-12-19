@@ -48,19 +48,13 @@ The [change of measure](FixedMass/MassShiftLimit.lean#L29) translates the consta
 
 The v0.6 bundle preserves all 2,288 Lean files and the three toolchain and dependency files from the supplied source archive. The packaging checks covered the local import graph.
 
-Install [elan](https://github.com/leanprover/elan) and Git. From the repository root, run
+Install [elan](https://github.com/leanprover/elan) and Git. The default `lake build` includes both Theorem 1.1 and the counterterm shift in §11.1. From the repository root, build once and run both audits.
 
 ```sh
 cd formalization/subcritical
 lake exe cache get
 lake build
 lake env lean V9Audit.lean
-```
-
-To check the counterterm shift, run these additional commands in `formalization/subcritical`.
-
-```sh
-lake build FixedMass.ShiftFromMain
 lake env lean ShiftAudit.lean
 ```
 
