@@ -32,7 +32,11 @@ Each manuscript can be read and compiled on its own. GPT-6.3 Astra generated the
 
 In Part I, Theorem 1.1 gives the joint Gaussian limit for each fixed $m>0$ and every fixed $0<\lambda<\sqrt{2}\,\pi$. This range includes couplings on both sides of $2\pi/\sqrt{3}$. The spectral count, the mass-shift result and the Taylor approximations are separate claims.
 
-To review Part I, start with [the uniform theorem](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24) and the [guide to the definitions, build and axiom audit](formalization/subcritical/README.md). We invite readers to reproduce the build and compare the Lean statements with the paper. The v0.6 packaging checks covered file integrity and local imports. A fresh Lean build and axiom audit remain to be confirmed.
+**Part I build and audits passed.** [GitHub Actions at `5be9af3`](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/50460333427/job/155698214055) ran `lake build` and both audits with Lean 4.19.0. [`V9Audit.lean`](formalization/subcritical/V9Audit.lean) checks Theorem 1.1 and [`ShiftAudit.lean`](formalization/subcritical/ShiftAudit.lean) checks the counterterm shift in §11.1. Both audits check proof dependencies and reject axioms outside `propext`, `Classical.choice` and `Quot.sound` for the declarations they audit.
+
+The [workflow](.github/workflows/subcritical-lean.yml) skips the build and both audits for changes confined to the manuscripts or README files.
+
+To review Part I, start with [the uniform theorem](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24) and the [guide to the definitions, build and audits](formalization/subcritical/README.md). We invite readers to reproduce the checks and compare the Lean statements with the paper.
 
 ## The renormalization group method
 
