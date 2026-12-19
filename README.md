@@ -1,3 +1,4 @@
+<!-- Temporary CI probe for a combined README and Lean change. -->
 # Humanize-Anderson · The four-dimensional elliptic Anderson model
 
 **Two preliminary manuscripts for independent review · v0.6 · 14 December 2026**
