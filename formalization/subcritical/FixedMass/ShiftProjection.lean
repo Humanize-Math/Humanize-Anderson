@@ -77,7 +77,8 @@ theorem green_native_real :
   filter_upwards [he] with x hx
   rw [hx, hf]
 
-/-- The convergence of the two scalar coordinates follows from the joint law. -/
+/-- For each pair of smooth real tests, the unshifted joint law gives
+convergence in law of the scalar kernel pairing after the counterterm shift. -/
 theorem tendsto_shifted_native_probe (hs : 0 < strength)
     (h : Tendsto (fixedMassCanonicalObservedNativeLaw P φ W hm strength C) cutoffFilter
       (𝓝 (fixedMassCanonicalIndependentLimitNativeLaw P φ W hm strength)))
