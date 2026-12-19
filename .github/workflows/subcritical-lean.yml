@@ -22,9 +22,39 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
+      # Always report the required check, even for documentation-only changes.
+      - name: Check for changes to Lean inputs
+        id: changes
+        working-directory: .
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            workflow_dispatch:*) exit 0 ;; # Manual runs always build.
+            pull_request:*) base="$PR_BASE" ;; # Compare the test merge to its base.
+            push:refs/heads/main) base="$BEFORE" ;;
+            push:*) base=refs/remotes/origin/main ;; # Include earlier commits on the branch.
+            *) exit 0 ;;
+          esac
+
+          if ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+            echo "No comparison commit available. Running the full Lean checks."
+            exit 0
+          fi
+          if git diff --quiet --no-renames "$base" HEAD -- \
+            ':(top,glob)**/*.lean' ':(top,glob)**/lean-toolchain' \
+            ':(top,glob)**/lakefile.toml' ':(top,glob)**/lake-manifest.json' \
+            '.github/workflows/subcritical-lean.yml'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No Lean source, build configuration or workflow changes. Skipping the build and both audits." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Install elan
+        if: steps.changes.outputs.skip != 'true'
         working-directory: ${{ runner.temp }}
         run: |
           curl -fsSL --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
@@ -34,6 +64,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Cache project build outputs
+        if: steps.changes.outputs.skip != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: formalization/subcritical/.lake/build
@@ -42,15 +73,18 @@ jobs:
             subcritical-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formalization/subcritical/lean-toolchain', 'formalization/subcritical/lake*') }}-
 
       - name: Use lean-toolchain and download the Mathlib cache
+        if: steps.changes.outputs.skip != 'true'
         run: |
           lean --version
           lake exe cache get
 
       - name: Build the subcritical theorem and counterterm shift
         id: build
+        if: steps.changes.outputs.skip != 'true'
         run: lake build
 
       - name: Audit the main theorem (V9Audit)
+        if: steps.changes.outputs.skip != 'true'
         run: lake env lean V9Audit.lean
 
       - name: Audit the counterterm shift (ShiftAudit)
