@@ -1,6 +1,10 @@
 # Humanize-Anderson · Proof review
 
-The results and arguments in both manuscripts were obtained by AI. GPT-6.3 Astra generated the initial drafts of both manuscripts. Lean 4 source is available for Theorem 1.1 in each part and for the additional main results of Part II, §1. The project initiators are still working through the details. Pick a single estimate or read a longer argument. These questions identify points to check. No gap is presumed. Use the part and the statement number when reporting a result. The last column gives LaTeX labels to search for in the corresponding source.
+The results and arguments in both manuscripts were obtained by AI. GPT-6.3 Astra generated the initial drafts of both manuscripts. The project initiators are still working through the details.
+
+Theorem 1.1 in each part has been proved in Lean 4. The proofs also cover the [counterterm shift in Part I, §11.1](formalization/subcritical/README.md#dependence-on-the-counterterm) and [the other main results of Part II, §1](formalization/critical/README.md#section-1-by-statement).
+
+Pick a single estimate or read a longer argument. These questions identify points to check. No gap is presumed. Use the part and the statement number when reporting a result. The last column gives LaTeX labels to search for in the corresponding source.
 
 ## Part I · Fixed subcritical coupling
 
@@ -20,12 +24,13 @@ For Theorem 1.1, follow the proof through §11.1. The spectral claim uses §9.4.
 
 ## Lean review of Part I
 
-Use the [source guide](formalization/subcritical/README.md) and [audit file](formalization/subcritical/V9Audit.lean). Please record which of the following you checked.
+Use the [source guide](formalization/subcritical/README.md), the [Theorem 1.1 audit](formalization/subcritical/V9Audit.lean) and the [counterterm shift audit](formalization/subcritical/ShiftAudit.lean). Please record which of the following you checked.
 
-1. Can you reproduce the build with the pinned toolchain and dependencies? Which axioms appear in the reports for the two public theorems?
+1. Can you reproduce the build with the pinned toolchain and dependencies? Which axioms appear in the reports for Theorem 1.1 and the counterterm shift?
 2. In [the uniform theorem](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24), is the same deterministic counterterm chosen before quantifying over noise realizations? Compare the terminal centering condition with (9.1) and the quantifiers for almost-sure inversion with Theorem 1.1.
 3. Do the spaces, tests, independent noise and law of the limiting kernel agree with (1.1)? Include the relevant definitions when reporting a discrepancy.
 4. The paper defines the closed event $e_r(x)\le 5\delta$. The [Lean activation estimate](formalization/subcritical/FixedMass/PhysicalContinuationTails.lean#L44-L49) uses $e_r(x)<5\delta$. Which steps only need the strict event because the cutoff vanishes at equality? Does any later step require the closed event itself?
+5. In [§11.1](Anderson4D-I-Subcritical.tex#L3989-L3998), why does adding $g d_\varepsilon$ to the counterterm, with $d_\varepsilon\to d$, shift the limiting kernel by $-d\beta_\lambda^{-1}G^2$? Check which counterterm satisfies the centering condition in [the Lean proof](formalization/subcritical/FixedMass/ShiftFromMain.lean#L19).
 
 ## Part II · Critical window
 
@@ -48,11 +53,11 @@ For a short route to Theorem 1.1, start with the outline in §1.4 and the proof 
 
 ## Lean review of Part II
 
-Start with the [source guide](formalization/critical/README.md). In the [LaTeX source](Anderson4D-II-Critical.tex), uncomment the line containing `\formalnotestrue` and recompile to see the formal references alongside the arguments.
+Start with the [source guide](formalization/critical/README.md) and [build instructions](formalization/critical/BUILD.md). The [reference audit](formalization/critical/ReferenceAudit.lean) checks the declarations in the [index](formalization/critical/References.tsv). In the [LaTeX source](Anderson4D-II-Critical.tex), uncomment the line containing `\formalnotestrue` and recompile to see the formal references alongside the arguments.
 
 1. Can you reproduce the build and axiom checks? Record the commit and the declarations checked.
 2. Compare Theorem 1.1 with `Critical.Paper.Edition.theorem_1_1` and `Conclusions` in [Edition.lean](formalization/critical/PaperAlignment/Edition.lean). Check the quantifiers for the full inverse, the two vanishing errors, the smooth witness and the separate escape statement in $H^{-94}$.
-3. Trace the estimates A–E from the conditional result `Critical.Paper.BL.criterion` to `Critical.Paper.BL.exact_window`. Where is each estimate proved for the given model?
+3. Compare the estimates A–E in the [conditional criterion](formalization/critical/PaperAlignment/DetailCriterion.lean#L76) with the estimates used by [`transfer`](formalization/critical/PaperAlignment/BoundedLocal.lean#L32) in the proof of [`exact_window`](formalization/critical/PaperAlignment/BoundedWindow.lean#L40). Where is each estimate proved for the model?
 4. For Theorems 1.11 and 1.13, compare `Critical.Shape.universality` and `Critical.Shape.raw_joint` with the corrected and uncorrected coupling conventions. Check the order of quantifiers for recovery from one kernel.
 
 ## Related and independent work

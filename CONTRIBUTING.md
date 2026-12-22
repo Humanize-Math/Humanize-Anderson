@@ -18,7 +18,7 @@ For example, a report on Part II, §9.4 could isolate the remainder in the recip
 
 For Part I, see the [subcritical guide](formalization/subcritical/README.md) and [review questions](REVIEW.md#lean-review-of-part-i). For Part II, see the [critical guide](formalization/critical/README.md) and [review questions](REVIEW.md#lean-review-of-part-ii). For a build report, include the commit, toolchain, command, module and first relevant diagnostic. For a mathematical issue, give the declaration and compare its hypotheses and conclusion with the corresponding statement in the manuscript.
 
-When editing the proof, describe any change to the public theorem or its assumptions. Follow the build and audit instructions for the part you changed and report what you could reproduce. Include source files and any intentional changes to the dependency pins. Keep local caches and build products out of the commit.
+When editing the proof, describe any change to the public theorem or its assumptions. Follow the build and audit instructions for the part you changed and report what you could reproduce. If you change a shared `FixedMass` or `PAM4D` module in Part I, also check [Part II](formalization/critical/BUILD.md), which imports those sources directly. Include source files and any intentional changes to the dependency pins. Keep local caches and build products out of the commit.
 
 ## Propose a revision
 

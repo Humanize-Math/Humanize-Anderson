@@ -27,18 +27,19 @@ Each manuscript can be read and compiled on its own. GPT-6.3 Astra generated the
 
 ## Lean Formalization
 
-- **Part I (Subcritical)** — [Lean 4 source files](formalization/subcritical/) are available for Theorem 1.1 throughout the fixed subcritical regime.
-- **Part II (Critical)** — The Lean 4 formalization of [Theorem 1.1](formalization/critical/PaperAlignment/Edition.lean#L80) and the other main results of Section 1 is complete. See the [statement guide](formalization/critical/README.md), [build and audit instructions](formalization/critical/BUILD.md) and [manuscript-to-Lean index](formalization/critical/References.tsv).
+**The main theorems of both Part I and Part II have been formally proved in Lean 4.**
 
-**Part II checks.** Local checks with Lean 4.19.0 used previously compiled dependencies. The audit of the main theorem and the declarations cited in the paper found only `propext`, `Classical.choice` and `Quot.sound`. We welcome independent builds and comparisons of the Lean statements with the mathematical text. The GitHub Actions run linked below covers Part I only.
+- **Part I (Subcritical) — Completed.** The proof of [Theorem 1.1](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24) covers the full fixed subcritical regime. A separate proof establishes the [counterterm shift in §11.1](formalization/subcritical/FixedMass/ShiftFromMain.lean#L19).
+- **Part II (Critical) — Completed.** The formalization covers [Theorem 1.1](formalization/critical/PaperAlignment/Edition.lean#L80) and all other [main results of Section 1](formalization/critical/README.md#section-1-by-statement), including universality, parameter recovery and mutual singularity of the limiting laws.
 
-In Part I, Theorem 1.1 gives the joint Gaussian limit for each fixed $m>0$ and every fixed $0<\lambda<\sqrt{2}\,\pi$. This range includes couplings on both sides of $2\pi/\sqrt{3}$. The spectral count, the mass-shift result and the Taylor approximations are separate claims.
+Both formalizations use Lean 4.19.0. The axiom audits found only `propext`, `Classical.choice` and `Quot.sound`.
 
-**Part I build and audits passed.** [GitHub Actions at `5be9af3`](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/50460333427/job/155698214055) ran `lake build` and both audits with Lean 4.19.0. [`V9Audit.lean`](formalization/subcritical/V9Audit.lean) checks Theorem 1.1 and [`ShiftAudit.lean`](formalization/subcritical/ShiftAudit.lean) checks the counterterm shift in §11.1. Both audits check proof dependencies and reject axioms outside `propext`, `Classical.choice` and `Quot.sound` for the declarations they audit.
+| Part | Lean sources and instructions | Verification |
+| --- | --- | --- |
+| I · Subcritical | [Source guide](formalization/subcritical/README.md) · [Build and audits](formalization/subcritical/README.md#build-and-audit) | The build and both audits passed on [GitHub Actions](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/50460333427/job/155698214055). |
+| II · Critical | [Source guide](formalization/critical/README.md) · [Build and audits](formalization/critical/BUILD.md) · [Reference index](formalization/critical/References.tsv) | Local Lean checks and axiom audits passed using previously compiled dependencies. |
 
-The [workflow](.github/workflows/subcritical-lean.yml) skips the build and both audits for changes confined to the manuscripts or README files.
-
-To review Part I, start with [the uniform theorem](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24) and the [guide to the definitions, build and audits](formalization/subcritical/README.md). We invite readers to reproduce the checks and compare the Lean statements with the paper.
+We welcome independent builds and comparisons of the Lean statements with the mathematical manuscripts.
 
 ## The renormalization group method
 
@@ -50,7 +51,7 @@ Both papers follow an effective potential through the heat scales of the free Gr
 
 Write $L=\log(1/\varepsilon)$ and $g=\lambda/\sqrt L$. For every fixed $0<\lambda<\sqrt{2}\,\pi$ and fixed mass $m>0$, Theorem 1.1 uses a deterministic mass counterterm. It states a joint limit for the original white noise and the Green kernel centered at $(m-\Delta)^{-1}$ and divided by $g$. The limiting kernel is Gaussian. Its driving noise has correlation $(1-\lambda^2/(2\pi^2))^{1/4}$ with the original noise.
 
-Three questions help separate the claims in the draft.
+The eigenvalue count and Taylor approximations are separate from the formalized joint limit and counterterm shift.
 
 - **Where does positivity fail?** Corollary 9.1 gives a positive lower bound with high probability below $2\pi/\sqrt{3}$. Above this threshold and below $\sqrt{2}\,\pi$, the number of negative eigenvalues tends to infinity in probability. The sign of the lowest eigenvalue at the threshold remains open here.
 - **How is the original noise retained in the limit?** Section 10 treats the marginal law. Section 11.1 finishes the joint convergence argument. The proof of Theorem 1.1 ends there.

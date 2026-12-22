@@ -1,8 +1,10 @@
 # Humanize-Anderson · Part I in Lean 4
 
-This package provides Lean 4 source for the joint Gaussian fluctuation limit in [Part I, Theorem 1.1, equation (1.1)](../../Anderson4D-I-Subcritical.tex#L169-L184) of the [v0.6 manuscript](../../Anderson4D-I-Subcritical.pdf). The suffix `v9` in the Lean declarations refers to the earlier working draft. The Lake package retains the internal name `anderson4d` and the original module names.
+The Lean 4 formalization of [Part I, Theorem 1.1](../../Anderson4D-I-Subcritical.tex#L169-L184) and the [counterterm shift in §11.1](#dependence-on-the-counterterm) is complete. This guide accompanies the [v0.6 manuscript](../../Anderson4D-I-Subcritical.pdf).
 
-The mass $m>0$ and the coupling $0<\lambda<\sqrt{2}\,\pi$ are **fixed** as $\varepsilon\downarrow0$. This covers both sides of the spectral threshold $2\pi/\sqrt3$ within that interval. The main declarations concern the joint law. A separate theorem covers the [dependence on the counterterm](#dependence-on-the-counterterm) in §11.1. The eigenvalue count in Corollary 9.1 and the Taylor approximation results require separate arguments. The critical window of Part II is outside the scope of this package.
+The suffix `v9` in the Lean declarations refers to the earlier working draft. The Lake package retains the internal name `anderson4d` and the original module names.
+
+The mass $m>0$ and the coupling $0<\lambda<\sqrt{2}\,\pi$ are **fixed** as $\varepsilon\downarrow0$. This covers both sides of the spectral threshold $2\pi/\sqrt3$ within that interval. Theorem 1.1 gives the joint Gaussian fluctuation limit. The eigenvalue count in Corollary 9.1 and the Taylor approximation results require separate arguments. See the [Part II formalization](../critical/README.md) for the critical window.
 
 ## Where to start
 
@@ -46,7 +48,7 @@ The [change of measure](FixedMass/MassShiftLimit.lean#L29) translates the consta
 
 ## Build and audit
 
-The v0.6 bundle preserves all 2,288 Lean files and the three toolchain and dependency files from the supplied source archive. The packaging checks covered the local import graph.
+The package includes the original v0.6 sources and the counterterm shift extension. The build and both audits passed on [GitHub Actions](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/50460333427/job/155698214055). The [workflow](../../.github/workflows/subcritical-lean.yml) checks Part I and skips the Lean steps for documentation-only changes.
 
 Install [elan](https://github.com/leanprover/elan) and Git. The default `lake build` includes both Theorem 1.1 and the counterterm shift in §11.1. From the repository root, build once and run both audits.
 
@@ -64,6 +66,6 @@ lake env lean ShiftAudit.lean
 
 [Subcritical.lean](Subcritical.lean) imports the proof and the supporting observable and Sobolev results. The [FixedMass](FixedMass/) directory contains the fixed-mass argument. [PAM4D](PAM4D/) contains the supporting modules used from the earlier four-dimensional PAM development. Both are part of this Lake package.
 
-[V9Audit.lean](V9Audit.lean) displays the two public theorem types, the definitions of the operator and its inverse, the test formulas and the axiom reports. It checks that the proof uses the listed intermediate results and that neither public theorem takes the Talenti inequality as a direct premise. The expected axioms for the main declarations are `propext`, `Classical.choice` and `Quot.sound`.
+[V9Audit.lean](V9Audit.lean) displays both formulations of Theorem 1.1 (`fixed_mass_v9_main` and `fixed_mass_v9_uniform`), the definitions of the operator and its inverse, the test formulas and the axiom reports. It checks that the proof uses the listed intermediate results and that neither formulation takes the Talenti inequality as a direct premise. The expected axioms for the main declarations are `propext`, `Classical.choice` and `Quot.sound`.
 
 The original Lean development used AI assistance. OpenAI Codex (GPT-6) wrote the counterterm shift extension, its audit and its documentation, and ran the checks. Human input for this extension was limited to selecting the task and directing the work. Independent checks of the build and of the correspondence between the Lean definitions and the manuscript are welcome. See the [review guide](../../REVIEW.md) for questions and the [contribution guide](../../CONTRIBUTING.md) for reporting an issue.
