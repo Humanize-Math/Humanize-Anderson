@@ -1,0 +1,103 @@
+import Critical.ShiftRuns
+import Critical.PathTransitMotion
+
+/-! Simultaneous calibration for the shifted physical experiments.
+Coverage is fixed before choosing the truncation and the shots. -/
+noncomputable section
+namespace Critical.Trajectory.Chart
+open PAM4D FixedMass MeasureTheory Modes Readout Filter Topology FirstContact Shield
+open scoped FixedMass NNReal
+local instance rsShiftChartResultInst : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 900000
+
+variable {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  (φ : UnitTorusMollifier)
+  (W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω))
+
+  (u : ℝ) {α ρ B : ℝ} (d : LocalPlan (α/2))
+  (s : Seed.Plan d.s.β) (m : Method s.setup)
+
+open Method.MeanPath Method.Vary
+
+open Alarm.Selection
+
+def SelectedMotionInputs : Prop :=
+  ∃ H ≥ 0, ∃ᶠ B in atTop, ∃ (s : Seed.Plan d.s.β) (m : Method s.setup),
+    d.s.β ≤ 10*s.δ ∧ s.δ ≤ d.s.β ∧ Nonempty (Alarm.Family m) ∧ 103 < m.H ∧
+    m.ReadyBasis φ (2+1) B ∧ Gauge.crudePrice m + 2 ≤ H ∧
+    ∃ᶠ l in atTop, SelectedRuns φ W u d s m B (rateAt l)
+
+def SelectedMotionFamily : Prop :=
+  ∃ ρ > 0, ∃ᶠ β in 𝓝[>] (0:ℝ),
+    ∃ (α : ℝ) (d : LocalPlan (α/2)),
+      d.s.β = β ∧ 63 ≤ d.power ∧ ρ ≤ α ∧ 20*α ≤ 1 ∧ SelectedMotionInputs φ W u d
+
+def ShiftEstimates {β : ℝ} (p : Parameters α ρ β) : Prop :=
+  ∃ᶠ b in atTop, ∃ l : Alarm.Direct.List, ∃ᶠ n in atTop,
+    ∃ᶠ k in atTop, ShiftRuns φ W u p.readout (p.seed φ b)
+      (p.candidate φ b l n) b (rateAt k) p.tiny
+
+def ShiftMotionFamily : Prop :=
+  ∃ α b, ∃ᶠ β in 𝓝[>] (0:ℝ), ∃ p : Parameters α b β, ShiftEstimates φ W u p
+
+variable {φ W u d s m} [StandardBorelSpace Ω] [Nonempty Ω]
+
+theorem calibrated_shift {H : ℝ} (hc : Calibrated φ W d s m B H) (hB : 0 < B)
+    (hu : d.s.β ≤ 1/100000000) (hT : TalentiSharpSobolev4)
+    (h₁ : Alarm.OffBall.Clipping W φ 64 B)
+    (h₂ : Alarm.OffBall.Clipping W φ H B)
+    (h₃ : ∀ᶠ N in atTop, Nonempty (Gauge W φ m B N))
+    (hseed : SeedRange φ (Seed.copy W 0) d.s.β 2 B)
+    (hseed' : SeedRange φ (Seed.copy W 0) (d.s.β/2) 2 B)
+    (hhalf : Alarm.OffBall.Clipping W φ H (B/2))
+    (h : ∃ᶠ k in atTop, ShiftRuns φ W u d s m B (rateAt k) hu) :
+    ∃ᶠ k in atTop, SelectedRuns φ W u d s m B (rateAt k) := by
+  obtain ⟨g⟩ := hc.family
+  have hh : 103 < m.H := by rw [hc.score]; norm_num
+  have hcov := Gauge.covered g hh hB h₁ hc.gap.le hu hT h₃ hc.screens
+  have h₄ : Alarm.OffBall.Clipping W φ (|m.badRate|+12) B := by
+    obtain ⟨T,ht'⟩ := h₂
+    exact ⟨T,fun i hi hg => (ht' i hi hg).trans (Real.exp_le_exp.mpr
+      (mul_le_mul_of_nonneg_right (by linarith only [hc.price,Gauge.crudePrice_ge m]) i.length_pos.le))⟩
+  have hclip : Alarm.OffBall.Clipping W φ (Gauge.crudePrice m+2) (B/2) := by
+    obtain ⟨T,ht'⟩ := hhalf
+    exact ⟨T,fun i hi hs => (ht' i hi hs).trans (Real.exp_le_exp.mpr
+      (mul_le_mul_of_nonneg_right (by linarith only [hc.price]) i.length_pos.le))⟩
+  have hsc := Spatial.all_scarce W φ m 2 (by norm_num) g hh hB h₁ hc.gap.le hu hT
+  refine (h.and_eventually (hsc.and ((uniform_closed W φ m 2 (by norm_num) g hB hT).and
+    ((uniform_closed W φ m.half 2 (by norm_num) g.half hB hT).and
+    (gains W φ m g hh hB hc.gap.le hu hT))))).mono ?_
+  rintro k ⟨hk,hsc',hp,hhalf,hg⟩
+  have hhalf' : ∀ J : ℝ, ∃ e : Method.TailRange,
+      Method.PeelControl W φ s.half m.half 2 B J (rateAt k) e :=
+    fun J => by obtain ⟨e,he,_⟩ := hhalf J; exact ⟨e,he⟩
+  exact hk.selected hB g hp hhalf' hseed hseed' hc.step hc.gap.le hh hT
+    hc.basis.normalized h₄ hclip hcov hsc' h₃ hg
+
+theorem ShiftEstimates.inputs {β : ℝ} {p : Parameters α ρ β} (h : ShiftEstimates φ W u p)
+    (hT : TalentiSharpSobolev4) : SelectedMotionInputs φ W u p.readout := by
+  obtain ⟨H,hH,hh⟩ := ((eventually_ge_atTop (0:ℝ)).and (calibrated_wide φ W p hT)).exists
+  have hL : (0:ℝ) ≤ 2 := by norm_num
+  have hc' : ∀ᶠ B in atTop, Alarm.OffBall.Clipping W φ H (B/2) :=
+    ((tendsto_id : Tendsto (fun x : ℝ => x) atTop atTop).atTop_div_const (by norm_num : (0:ℝ) < 2)).eventually
+      (Alarm.OffBall.clipping W φ hH)
+  have seeds := (seed_range (β := β) φ (Seed.copy W 0) hL).and
+    (seed_range (β := β/2) φ (Seed.copy W 0) hL)
+  refine ⟨H,hH,(h.and_eventually (hc'.and (seeds.and ((eventually_gt_atTop (0:ℝ)).and
+    ((Alarm.OffBall.clipping W φ (by norm_num : (0:ℝ) ≤ 64)).and
+      ((Alarm.OffBall.clipping W φ hH).and (Gauge.exists_large (β := p.readout.s.β) W φ))))))).mono ?_⟩
+  rintro b ⟨⟨l,hr⟩,hhalf,⟨hseed,hseed'⟩,hb,h₁,h₂,h₃⟩
+  obtain ⟨n,hs,hc,_⟩ := (hr.and_eventually (hh b hb hseed' l)).exists
+  exact ⟨p.seed φ b,p.candidate φ b l n,hc.step,hc.gap.le,hc.family,by rw [hc.score];norm_num,
+    hc.basis,hc.price,calibrated_shift hc hb p.tiny hT h₁ h₂ (h₃ _ _ hc.step) hseed hseed' hhalf hs⟩
+
+theorem ShiftMotionFamily.selected (h : ShiftMotionFamily φ W u)
+    (hT : TalentiSharpSobolev4) : SelectedMotionFamily φ W u := by
+  obtain ⟨a,b,hr⟩ := h
+  obtain ⟨_,p,_⟩ := hr.exists
+  refine ⟨a,p.rate,hr.mono ?_⟩
+  rintro β ⟨hp,he⟩
+  exact ⟨a,hp.readout,rfl,le_refl 63,le_rfl,hp.upper,he.inputs hT⟩
+
+end Critical.Trajectory.Chart

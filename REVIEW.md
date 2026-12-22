@@ -1,6 +1,6 @@
-# Humanize-Anderson · Proof review · v0.6
+# Humanize-Anderson · Proof review
 
-The results and arguments in both manuscripts were obtained by AI. GPT-6.3 Astra generated the initial drafts of both manuscripts. Lean 4 source is available for Part I, Theorem 1.1, over the full fixed subcritical range. Formalization of the critical result in Part II is in progress. The project initiators are still working through the details. Pick a single estimate or read a longer argument. These questions identify points to check. No gap is presumed. Use the part and the statement number when reporting a result. The last column gives LaTeX labels to search for in the corresponding source.
+The results and arguments in both manuscripts were obtained by AI. GPT-6.3 Astra generated the initial drafts of both manuscripts. Lean 4 source is available for Theorem 1.1 in each part and for the additional main results of Part II, §1. The project initiators are still working through the details. Pick a single estimate or read a longer argument. These questions identify points to check. No gap is presumed. Use the part and the statement number when reporting a result. The last column gives LaTeX labels to search for in the corresponding source.
 
 ## Part I · Fixed subcritical coupling
 
@@ -31,28 +31,29 @@ Use the [source guide](formalization/subcritical/README.md) and [audit file](for
 
 [Read Part II](Anderson4D-II-Critical.pdf) · [Search the source](Anderson4D-II-Critical.tex)
 
-For a short route to Theorem 1.1, read §§1.5, 16, 17 and 18.4. For the new single-sample assertion in Theorem 19.1, read §19 after §§14 and 18. For the estimates, choose one of the conditions A–E in §2 and trace its use in §3 and its verification in §16. The table at the start of Appendix T locates the multiscale inputs.
+For a short route to Theorem 1.1, start with the outline in §1.4 and the proof in §14. Follow the finite-cutoff criterion in §§2–3. Section 10.7 verifies A–C, §11 supplies D and §12 supplies E. Section 13 strengthens the topology of convergence. For universality and recovery, read §1.8 and Appendices G, J and K.
 
 | Where | Question | LaTeX labels |
 | --- | --- | --- |
-| Appendix T | Can the probability estimates for each stopped prefix be established using only decisions at earlier levels? Trace the dependence of Proposition T.4.1 on §T.16. | `T:prefix`, `T:deviations` |
-| Appendix T | When the Gaussian variation restarts, does the relative bound in Proposition T.11.4 close the block inequalities at the same moment order, uniformly in the number of blocks? | `T:onemotion`, `T:supp`, `T:blocks`, `T:decay` |
-| §9 | Starting from (9.7), bound the integral of each remainder in (9.8). Is its contribution summable over dyadic intervals in the range needed for (9.9)? | `clockode`, `clockint`, `clockid` |
-| §§10–12 | Check continuation up to a first exit, the nested choice of terminal mass and escape when the normalized displacement diverges. Which bounds are uniform in the terminal cutoff? | `typical`, `shoot`, `boundedmass` |
-| §13 | Does the sign calculation in (13.9) survive the comparison with the bounded test at a fixed large index before taking the limit? | `positive`, `shorttest` |
-| §17 | In Lemma 17.2, bound the differentiated remainder directly. Then check the cancellation of all ten entries of the kinetic matrix and the removal of the mass translation in §17.4. | `shapebare`, `shapedir`, `shapeequal` |
-| §18 | Does the error in the truncated variance remain small enough after inversion? In (18.6), check the limit in the terminal cutoff first, then in the dyadic index. | `readabsolute`, `recoverprop` |
-| §19.1 | Check that the bounded Lipschitz comparison is after extraction at fixed scale. Does the proposed description of the limit law retain any choices? | `finiteBL`, `limrep` |
-| §19.2 | Can the expected absolute comparison be used at the larger radius? Check the sign of the mass shift, the variance estimate and dyadic summability. | `massone`, `readout`, `abscomp` |
-| §19.3 | Verify the fourth cumulant integral at the new measuring matrix, the cancellation for the ten diagonal differences and stationarity after a complete level. | `wavecumulant`, `orthwaves`, `diagwaves`, `avgwaves` |
-| §§19.4–19.5 | Verify the uniform bounds for the cosine tests and the projection before taking a reciprocal. Check that the calibration uses the limiting coupling and that one Borel map works for every fixed law. | `waveobs`, `varianceone`, `thetaone`, `singlerate`, `singleborel` |
+| §§2–3, Appendix E.4 | Why can the strict thresholds in C be applied after extraction at fixed scale? How does the half-height weight remove the remaining mass translation? | `transfer`, `critmass`, `translated`, `AK:center` |
+| §5, Appendix A | Which decisions enter the stopping rule before first contact? Does the exclusion argument use only the estimates available up to that point? | `R:closure`, `R:exclusion`, `AS:cells`, `AS:compact` |
+| §6, Appendix B | How does the choice of direction depend on the initial readings? Does the restart estimate control both columns at the required moment order? | `B:micro`, `AB:restart` |
+| §§7–8 | Which estimates on a single insertion survive the sum over insertions? Check the return to the real inverse on bounded tests in the presence of poles. | `local`, `tracecomp`, `realreturn`, `poles` |
+| §9, Appendix D | Check the ordered splits in the cumulant product rule, then the cancellation of the kinetic contribution. Is the integrated error small enough to preserve the finite part? | `AD:connect`, `eval`, `clockode`, `clockint`, `clockid` |
+| §10, Appendix C | Check that the mass readings use the same records. Which estimates still apply when the normalized displacement diverges? | `R:read-motion`, `R:compared-data`, `AF:tail` |
+| §§11–12 | How does the positive third cumulant give the negative sign in the bounded test? Verify the accuracy and Lipschitz bound of the mass observable. | `positive`, `critNG`, `readout`, `critread` |
+| §13, Appendix E.6 | How does the band estimate give a common random kernel in all the stated negative Sobolev spaces? | `bandprob`, `AK:bands` |
+| §§1.6–1.9, Appendices F–I | Check the sign in $\theta=u+C_\varphi(I)$, the determinant correction for a varying kinetic matrix and the removal of the unknown mass in the comparison between shapes. Test the signs on the ellipsoid. | `explicitC`, `matrixpartial`, `compareintro`, `SP:matching`, `ellipseintro` |
+| Appendices J–K | Are the variance errors small enough after taking the reciprocal? Check how the almost sure reconstruction works with a single Borel map for all parameter pairs. Which calculation actually uses two independent copies? | `WP:transfer`, `WP:recover`, `singleintro`, `WM:twin`, `twocopyintro` |
 
-### Further checks for Part II
+## Lean review of Part II
 
-- **Trace the logic of the main result.** Compare the hypotheses A–E in §2 against the applications in §16. Check (3.4) and the use of (14.4) for two different mollifiers.
-- **Check the real inverse.** Identify where (5.8) is needed in Lemma 18.2 and where a difference of expectations would be insufficient.
-- **Improve the exposition.** Check the literature comparison in §1.4, suggest a shorter proof of a named lemma or explain a change of scale. Keep changes to assumptions visible.
-- **Check the finite shifts.** Follow the signs through Lemmas 17.2–17.4 and Proposition 18.1, then compare the result with the dilation example in §17.
+Start with the [source guide](formalization/critical/README.md). In the [LaTeX source](Anderson4D-II-Critical.tex), uncomment the line containing `\formalnotestrue` and recompile to see the formal references alongside the arguments.
+
+1. Can you reproduce the build and axiom checks? Record the commit and the declarations checked.
+2. Compare Theorem 1.1 with `Critical.Paper.Edition.theorem_1_1` and `Conclusions` in [Edition.lean](formalization/critical/PaperAlignment/Edition.lean). Check the quantifiers for the full inverse, the two vanishing errors, the smooth witness and the separate escape statement in $H^{-94}$.
+3. Trace the estimates A–E from the conditional result `Critical.Paper.BL.criterion` to `Critical.Paper.BL.exact_window`. Where is each estimate proved for the given model?
+4. For Theorems 1.11 and 1.13, compare `Critical.Shape.universality` and `Critical.Shape.raw_joint` with the corrected and uncorrected coupling conventions. Check the order of quantifiers for recovery from one kernel.
 
 ## Related and independent work
 
@@ -60,9 +61,9 @@ Please flag overlapping results or methods, especially for fixed subcritical cou
 
 ## Reading the two papers together
 
-Compare the two statements of Theorem 1.1. Identify where the bounds in Part I lose uniformity as the coupling increases. Check which quantity is centered in each argument, and where the choice of reference mass enters. Please flag missing references or differences of convention in §1.3 of Part I and §1.4 of Part II.
+Compare the two statements of Theorem 1.1. Identify where the bounds in Part I lose uniformity as the coupling increases. Check which quantity is centered in each argument, and where the choice of reference mass enters. Please flag missing references or differences of convention in §1.3 of Part I and “Relation to previous work” in Part II.
 
-In Part II §1.4, compare the critical window with [Berger et al., Remarks 1.1 and 1.7](https://arxiv.org/pdf/2610.31614v1#page=8). Check the noise-strength convention against [Tsai, equations (1.6)–(1.7)](https://arxiv.org/pdf/2410.14657#page=4). Distinguish cancellation of the cubic term in the KPZ beta function from cancellation of intermediate logarithms in the elliptic calculation.
+In Part II §9.4, compare the critical window with [Berger et al., Remark 1.7 and footnote 3](https://arxiv.org/pdf/2610.31614v1). Check the noise-strength convention in the introduction against [Tsai, equations (1.6)–(1.7)](https://arxiv.org/pdf/2410.14657v3). Distinguish cancellation of the cubic term in the KPZ beta function from cancellation of intermediate logarithms in the elliptic calculation.
 
 ## Review log
 

@@ -1,0 +1,93 @@
+import Critical.AnnulusFreeGradientTwinTape
+import PaperAlignment.EarlierTwinJet
+
+/-! True-radius form comparison on the current and previous contacts after raw replacement. -/
+noncomputable section
+namespace Critical.Shield.Method.Vary
+open PAM4D FixedMass MeasureTheory Modes Readout Seed Filter ProbabilityTheory Trajectory.FirstContact
+open Alarm Topology Alarm.Mass Set Trajectory.Body
+open scoped FixedMass NNReal InnerProductSpace
+local instance : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 680000
+
+variable {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  {W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω)}
+  {φ : UnitTorusMollifier}
+  {β N K B J : ℝ} {q : Plan β} {m : Method q.setup}
+  {D : Set ℝ}
+local notation "State" => Trajectory.Body
+open MeanPath
+local notation "Input" => ℝ × State × State
+namespace Gauge
+variable {A : ℝ} {s : Gauge W φ m B A} {w : Input} {j : ℕ}
+
+
+namespace Room
+open Shot VaryMatrix
+open Frozen.Reference (insertion slope)
+variable (h : s.Room w)
+
+local notation "δ₀" => 10*q.setup.δ
+local notation "hd₀" => (mul_pos (by norm_num : (0:ℝ) < 10) q.setup.pos)
+local notation "decisionMatrix" => Frozen.fixed (hd₀) q.setup.small
+local notation "Op" => UnitTorusOperator
+local notation "H" => UnitTorusL2
+open RealAxis.HeatSymbol
+
+
+open Shot.Backheat
+open scoped ContinuousMap
+variable {x : UnitTorus} {R M γ : ℝ} {f : UnitTorusDomain}
+
+open Alarm.OffBall.Collar
+
+
+theorem matched_forms (W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω))
+    (φ : UnitTorusMollifier) (m : Method q.setup) (B : ℝ) (hp : m.Profiles) :
+    ∃ D C γ : ℝ, 1 ≤ D ∧ 0 < C ∧ 0 < γ ∧ ∀ᶠ A in atTop,
+    ∀ {s : Gauge W φ m B A} {w : Input} (h : s.Room w)
+      {j : ℕ} (hj : j < s.grid.k) {t : ℝ} (ht : t ∈ s.grid.arc j),
+      ∀ {x : UnitTorus} {R : ℝ}, D*Real.exp t ≤ R →
+      ∀ {z z' : ℕ → Ω}, matchOn j (m.restoredTape W φ h.data.i s.grid j z)
+        (m.restoredTape W φ h.data.i s.grid j z') x R →
+      let a := h.contact hj.le ht
+      Board.EarlierOn x R (a.b.V z'-a.b.V z) (C*Real.exp (-(γ*(R/Real.exp t)))/a.S) := by
+  obtain ⟨M,θ,hM,hθ,hm⟩ := paired_amounts W φ m B hp
+  obtain ⟨D,hD,hh⟩ := form_budget q.setup hM hθ
+  let L := Cascade.cost q.setup M 1
+  have hL : 0 < L := Cascade.cost_pos q.setup hM zero_lt_one
+  refine ⟨D,L,θ/4,hD,by positivity,by positivity,?_⟩
+  filter_upwards [hm] with A ha s w h j hj t ht x R hR z z' hx a
+  have hr := Real.exp_pos t
+  have hR' : 0 < R := (mul_pos (zero_lt_one.trans_le hD) hr).trans_le hR
+  have hl := (s.grid.onArc hj.le ht).before
+  change s.grid.t j ≤ time (-t) at hl
+  rw [time,neg_neg] at hl
+  have ht' := ht.2
+  rw [Mesh.logPoint,min_eq_left hj] at ht'
+  have hu : (Real.exp t)^2 ≤ s.grid.t (j+1) := by
+    have hu := Real.exp_le_exp.mpr ht'
+    rw [Real.exp_log (Real.sqrt_pos.mpr (s.grid.pos _))] at hu
+    exact (Real.le_sqrt hr.le (s.grid.pos _).le).mp hu
+  obtain ⟨h₁,h₂⟩ := hh s.grid hj hr hl hR
+  let e := L*Real.exp (-(θ/4*(R/Real.exp t)))
+  have hb (u : UnitTorusDomain) (hu' : Screen.Supported u (testing (R/5) x)) :
+      (Real.exp t)^2*‖s.potentialAt j w z (u:H)-s.potentialAt j w z' (u:H)‖ ≤ e*‖(u:H)‖ := by
+    have hu'' : Screen.Supported u (testing (R/4) x) :=
+      hu'.mono fun _ hv hc => hv (fun hv' => hc
+        (Metric.closedBall_subset_closedBall (by linarith only [hR'] : R/5 ≤ R/4) hv'))
+    refine (mul_le_mul_of_nonneg_right hu (norm_nonneg _)).trans ?_
+    exact ((ha h hj).potential hj hM hx h₁ hu'').trans
+      (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _))
+  intro f hf
+  have hh := hb f hf
+  rw [h.potential,h.potential] at hh
+  have ha : a.S = (Real.exp t)^2 := by change time (-t) = _;rw [time,neg_neg]
+  rw [ContinuousLinearMap.sub_apply,norm_sub_rev,div_mul_eq_mul_div,le_div_iff₀ a.positive,
+    mul_comm,ha]
+  exact hh
+
+end Room
+end Gauge
+end Critical.Shield.Method.Vary

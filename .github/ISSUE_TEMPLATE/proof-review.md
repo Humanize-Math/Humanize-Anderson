@@ -6,7 +6,7 @@ title: ''
 
 ## Location
 
-Name the manuscript (Part I, Part II or both), the version or commit, and a lemma, equation or section number. For a Lean issue, give the module, declaration and corresponding statement in Part I. For a build failure, include the toolchain, command and first relevant diagnostic.
+Name the manuscript (Part I, Part II or both), the version or commit, and a lemma, equation or section number. For a Lean issue, give the module, declaration and corresponding statement in the relevant manuscript. For a build failure, include the toolchain, command and first relevant diagnostic.
 
 ## Step under review
 

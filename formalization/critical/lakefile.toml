@@ -1,0 +1,162 @@
+name = "anderson4dcritical"
+defaultTargets = ["Critical", "PaperAlignment"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.19.0"
+
+# Share Part I sources. Lake places all outputs in this package's .lake directory.
+[[lean_lib]]
+name = "PAM4D"
+srcDir = "../subcritical"
+globs = ["PAM4D.+"]
+
+[[lean_lib]]
+name = "FixedMass"
+srcDir = "../subcritical"
+globs = ["FixedMass.+"]
+
+# Lake 4.19 searches libraries in reverse declaration order. List the extra
+# Part II modules after the shared libraries so they resolve in this directory.
+[[lean_lib]]
+name = "CriticalSupport"
+roots = [
+  "FixedMass.NonlinearBernsteinRates",
+  "FixedMass.PhysicalLocalAnalyticMeasurable",
+  "FixedMass.PhysicalNonlinearCoarseWeights",
+  "FixedMass.RareFormComparison",
+  "PAM4D.ComplexProbabilityAnalytic",
+  "PAM4D.LowCumulantComparison",
+  "PAM4D.LowTrajectoryBootstrap",
+  "PAM4D.LowTrajectorySourceBounds",
+  "PAM4D.MassCoordinateSector",
+  "PAM4D.NumericalBandCoefficient",
+  "PAM4D.NumericalBandCumulant",
+  "PAM4D.NumericalBandMoments",
+  "PAM4D.PhysicalLinearResolventVariance",
+  "PAM4D.PhysicalMollifierL1",
+  "PAM4D.PhysicalNoiseOperatorVariance",
+  "PAM4D.PhysicalNoiseVariance",
+  "PAM4D.PhysicalSectorConnectorTransfer",
+  "PAM4D.PhysicalSectorStochastic",
+  "PAM4D.SectorTerminalNumericalMode",
+  "PAM4D.TaggedCumulantSplit",
+  "PAM4D.TorusActualHigherBandCumulant",
+  "PAM4D.TorusBareEnvelope",
+  "PAM4D.TorusBareParity",
+  "PAM4D.TorusBareReality",
+  "PAM4D.TorusContinuousMassDerivative",
+  "PAM4D.TorusContinuousSector",
+  "PAM4D.TorusNormalizedWard",
+  "PAM4D.TorusParametrixCutoff",
+  "PAM4D.TorusSectorBare",
+  "PAM4D.TorusSectorBareConjugation",
+  "PAM4D.TorusSectorMassResolvent",
+  "PAM4D.TorusSectorNumericalBand",
+  "PAM4D.TorusSectorSusceptibilityCutoff",
+  "PAM4D.TorusSectorSusceptibilityScaling",
+  "PAM4D.TorusSectorWardExpectation",
+  "PAM4D.TorusTerminalHolomorphy",
+  "PAM4D.UVAbsoluteDiagramNorm",
+  "PAM4D.UVAbsoluteEntry",
+  "PAM4D.UVAbsoluteMassMajorant",
+  "PAM4D.UVAbsoluteSlotGrouped",
+  "PAM4D.UVAnchoredDilation",
+  "PAM4D.UVCompleteEntryNorm",
+  "PAM4D.UVCovarianceEnvelope",
+  "PAM4D.UVDerivativeTests",
+  "PAM4D.UVEndpointContinuity",
+  "PAM4D.UVEndpointStationarity",
+  "PAM4D.UVExtendedDiagramBound",
+  "PAM4D.UVPeriodizedMollifierDeriv",
+  "PAM4D.UVSectorAbsoluteEntry",
+  "PAM4D.UVSectorAnchoredProfile",
+  "PAM4D.UVSectorArityGraph",
+  "PAM4D.UVSectorDiagramBound",
+  "PAM4D.UVSectorEndpointRegularity",
+  "PAM4D.UVSectorMajorant",
+  "PAM4D.UVSectorProfileNorm",
+  "PAM4D.UVSectorWick",
+  "PAM4D.UVVertexCoefficientDilation",
+  "PAM4D.UVVertexDilation",
+  "PAM4D.WardEvenCoefficients",
+  "PAM4D.WilsonActualSectorTrajectory",
+  "PAM4D.WilsonActualUVBareEntry",
+  "PAM4D.WilsonActualUVEntry",
+  "PAM4D.WilsonActualUVProjectedMean",
+  "PAM4D.WilsonBackwardMean",
+  "PAM4D.WilsonBareCap",
+  "PAM4D.WilsonClosedClock",
+  "PAM4D.WilsonCompleteCovarianceTransport",
+  "PAM4D.WilsonCouplingContinuity",
+  "PAM4D.WilsonCumulantExteriorHeat",
+  "PAM4D.WilsonCutoffBounds",
+  "PAM4D.WilsonEndpointFourier",
+  "PAM4D.WilsonFourierArity",
+  "PAM4D.WilsonOperatorExteriorHeat",
+  "PAM4D.WilsonPhysicalProjectedMeanSource",
+  "PAM4D.WilsonProjectedDaughterAggregation",
+  "PAM4D.WilsonProjectedSourceMeasurable",
+  "PAM4D.WilsonSectorActualBackwardMean",
+  "PAM4D.WilsonSectorActualCovarianceVolterra",
+  "PAM4D.WilsonSectorActualHighBootstrap",
+  "PAM4D.WilsonSectorActualHighVolterra",
+  "PAM4D.WilsonSectorActualLocalMean",
+  "PAM4D.WilsonSectorActualLowBootstrap",
+  "PAM4D.WilsonSectorActualLowPrefix",
+  "PAM4D.WilsonSectorActualProjectedCovariance",
+  "PAM4D.WilsonSectorActualProjectedMean",
+  "PAM4D.WilsonSectorActualUVBudgets",
+  "PAM4D.WilsonSectorActualUVHigh",
+  "PAM4D.WilsonSectorAnchoredMeanLimit",
+  "PAM4D.WilsonSectorArityCap",
+  "PAM4D.WilsonSectorArityCeiling",
+  "PAM4D.WilsonSectorClock",
+  "PAM4D.WilsonSectorClockFTC",
+  "PAM4D.WilsonSectorClosedClock",
+  "PAM4D.WilsonSectorClosedCoupling",
+  "PAM4D.WilsonSectorConnector",
+  "PAM4D.WilsonSectorCovarianceDuhamel",
+  "PAM4D.WilsonSectorCovarianceRegularity",
+  "PAM4D.WilsonSectorCutoffContinuity",
+  "PAM4D.WilsonSectorCutoffStationarity",
+  "PAM4D.WilsonSectorDegreeTail",
+  "PAM4D.WilsonSectorDensity",
+  "PAM4D.WilsonSectorDensityContinuity",
+  "PAM4D.WilsonSectorDuhamel",
+  "PAM4D.WilsonSectorDuhamelMass",
+  "PAM4D.WilsonSectorDuhamelSplit",
+  "PAM4D.WilsonSectorEndpointHierarchy",
+  "PAM4D.WilsonSectorEndpointRegularity",
+  "PAM4D.WilsonSectorEndpointSourceBounds",
+  "PAM4D.WilsonSectorEndpointSourceNorm",
+  "PAM4D.WilsonSectorEntryBudget",
+  "PAM4D.WilsonSectorEntryDilation",
+  "PAM4D.WilsonSectorFourierCumulant",
+  "PAM4D.WilsonSectorHighDuhamel",
+  "PAM4D.WilsonSectorLogProjectedCap",
+  "PAM4D.WilsonSectorParity",
+  "PAM4D.WilsonSectorPhysicalProjectedMeanRetained",
+  "PAM4D.WilsonSectorPhysicalProjectedMeanSource",
+  "PAM4D.WilsonSectorProjectedCapControl",
+  "PAM4D.WilsonSectorProjectedDuhamel",
+  "PAM4D.WilsonSectorRetainedSource",
+  "PAM4D.WilsonSectorRetainedVolterra",
+  "PAM4D.WilsonSectorSourceMeasurable",
+  "PAM4D.WilsonSectorSourceSum",
+  "PAM4D.WilsonSectorTerminalRegularity",
+  "PAM4D.WilsonTerminalFourier",
+  "PAM4D.WilsonTestedFourierCumulant",
+  "PAM4D.WilsonUVBareMassDilation",
+  "PAM4D.WilsonUVEntryDilation",
+  "PAM4D.WilsonUVProjectedMeanDilation",
+]
+
+[[lean_lib]]
+name = "Critical"
+globs = ["Critical.*"]
+
+[[lean_lib]]
+name = "PaperAlignment"
+globs = ["PaperAlignment.+"]

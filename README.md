@@ -1,6 +1,6 @@
 # Humanize-Anderson · The four-dimensional elliptic Anderson model
 
-**Two preliminary manuscripts for independent review · v0.6 · 14 December 2026**
+**Preliminary manuscripts for independent review · Part I v0.6 · Part II revised 22 December 2026**
 
 ## Project Initiators
 
@@ -19,7 +19,7 @@ Some of these results may already have been obtained independently. We would be 
 | Manuscript | Main question | Files |
 | --- | --- | --- |
 | **Part I · Fixed subcritical coupling** | Can fluctuations remain Gaussian even when the number of negative eigenvalues grows without bound? | [PDF](Anderson4D-I-Subcritical.pdf) · [LaTeX](Anderson4D-I-Subcritical.tex) · [Lean 4](formalization/subcritical/README.md) |
-| **Part II · Critical window** | When does the Green kernel itself converge to a universal non-Gaussian law? | [PDF](Anderson4D-II-Critical.pdf) · [LaTeX](Anderson4D-II-Critical.tex) |
+| **Part II · Critical window** | When does the Green kernel itself converge to a universal non-Gaussian law? | [PDF](Anderson4D-II-Critical.pdf) · [LaTeX](Anderson4D-II-Critical.tex) · [Lean 4](formalization/critical/README.md) |
 
 [Questions for reviewers](REVIEW.md) · [How to contribute](CONTRIBUTING.md) · [Build the papers](CONTRIBUTING.md#build-the-manuscripts) · [Check selected calculations](CONTRIBUTING.md#reproduce-the-calculations)
 
@@ -28,7 +28,9 @@ Each manuscript can be read and compiled on its own. GPT-6.3 Astra generated the
 ## Lean Formalization
 
 - **Part I (Subcritical)** — [Lean 4 source files](formalization/subcritical/) are available for Theorem 1.1 throughout the fixed subcritical regime.
-- **Part II (Critical)** — Lean formalization is currently in progress.
+- **Part II (Critical)** — The Lean 4 formalization of [Theorem 1.1](formalization/critical/PaperAlignment/Edition.lean#L80) and the other main results of Section 1 is complete. See the [statement guide](formalization/critical/README.md), [build and audit instructions](formalization/critical/BUILD.md) and [manuscript-to-Lean index](formalization/critical/References.tsv).
+
+**Part II checks.** Local checks with Lean 4.19.0 used previously compiled dependencies. The audit of the main theorem and the declarations cited in the paper found only `propext`, `Classical.choice` and `Quot.sound`. We welcome independent builds and comparisons of the Lean statements with the mathematical text. The GitHub Actions run linked below covers Part I only.
 
 In Part I, Theorem 1.1 gives the joint Gaussian limit for each fixed $m>0$ and every fixed $0<\lambda<\sqrt{2}\,\pi$. This range includes couplings on both sides of $2\pi/\sqrt{3}$. The spectral count, the mass-shift result and the Taylor approximations are separate claims.
 
@@ -54,39 +56,37 @@ Three questions help separate the claims in the draft.
 - **How is the original noise retained in the limit?** Section 10 treats the marginal law. Section 11.1 finishes the joint convergence argument. The proof of Theorem 1.1 ends there.
 - **Can the same noise reproduce the fluctuations through Taylor polynomials?** Sections 11.2–13 treat this separate problem. Compare the complex resolvent estimate in Theorem 13.1 with the real inverse approximation in Theorem 13.4. Corollary 13.3 on the sum of counterterms requires small coupling.
 
-## Part II · A universal non-Gaussian limit in the critical window
+## Part II · A non-Gaussian limit in the critical window
 
-*A universal non-Gaussian limit for the four-dimensional elliptic Anderson model*
+*A non-Gaussian limit for the four-dimensional elliptic Anderson model*
 
-Here the coupling changes with the cutoff. Theorem 1.1 concerns the full Green kernel without centering or rescaling. With $\varphi$ the mollifier, the window is
+For a fixed mollifier $\varphi$, Theorem 1.1 concerns the full Green kernel without centering or rescaling. Write $L=\log(1/\varepsilon)$. The coupling and mass satisfy
 
 $$
 \frac{2\pi^2L}{\lambda_\varepsilon^2}
-=L+\frac{21}{32}\log L+\theta-C_\varphi(I)+o(1),
+=L+\frac{21}{32}\log L+u+o(1),
 \qquad
 c_\varepsilon=c^\circ_\varepsilon+L^{-1/4}(m+o(1)).
 $$
 
-In this formula $m$ is a signed displacement parameter relative to the reference mass in (1.2). In Part I, $m$ is the positive mass in the free Green function. The estimates for fixed coupling in Part I need not hold uniformly in this window. Taking $\lambda_\varepsilon=\sqrt{2}\,\pi$ at every cutoff lies outside it.
+Here $m$ is a signed displacement from the reference mass defined in §1.2. The limit in law holds along the full sequence in every $H^{-t}$ with $t>0$. A smooth real quadratic test of the limiting kernel is non-Gaussian. If instead $L^{1/4}|c_\varepsilon-c^\circ_\varepsilon|\to\infty$ in the same coupling window, the kernel converges to zero in probability in $H^{-94}$.
 
-- **For the main argument**, start with the comparison of limiting laws in §1.5. Section 16 assembles the proof for one mollifier. Section 17 matches laws across mollifiers. Section 18 recovers the coupling parameter and completes the proof in §18.4. The example in §18.5 shows why preserving volume alone is insufficient.
-- **For the estimates**, the table in §1.5 connects conditions A–E in §2 to their proofs. The opening table of Appendix T locates the multiscale estimates. Section 15 gives the additional Sobolev bounds.
+- **For one mollifier**, start with the outline in §1.4 and the proof in §14. Sections 2–3 give the convergence criterion. Sections 4–12 establish its estimates and §13 gives the Sobolev bounds. Appendices A–E supply technical details.
+- **For different mollifiers**, Theorem 1.11 identifies the common law at the corrected parameter $\theta=u+C_\varphi(I)$ and the same $m$. Sections 1.6–1.8 and Appendices F–I treat the finite correction and changes in the kinetic matrix.
+
+The [previous Part II draft](https://github.com/Humanize-Math/Humanize-Anderson/blob/3f13a4ef9bf53eebddcec419e2b53c9a9776211a/Anderson4D-II-Critical.pdf) preserves the title and numbering used in v0.6.
 
 ## How the regimes compare
 
 In both parts the noise strength is of order $L^{-1/2}$. Part I keeps the coupling fixed below $\lambda_c=\sqrt{2}\,\pi$. In Part II the center of the window moves below $\lambda_c$ by order $(\log L)/L$, while a change of order $1/L$ selects a different finite parameter. Even $\lambda_\varepsilon=\lambda_c(1-a/L)$ with fixed $a$ misses this window.
 
-At the same fixed fraction $r$ of critical coupling, the two-dimensional stochastic heat equation and the four-dimensional elliptic model have the same fluctuation amplitude $(1-r^2)^{-1/2}$ relative to their linearized fields. This comparison uses space-time tests for the heat equation. At criticality, [Berger et al., Remark 1.7](https://arxiv.org/pdf/2610.31614v1#page=8) explain the two-loop cancellation for two-dimensional KPZ in the critical stochastic heat flow (SHF) window. In the elliptic calculation the covariance and kinetic terms leave $(44-2)/64=21/32$. See Part I §1.3 and Part II §§1.3–1.4 and 9.
+At the same fixed fraction $r$ of critical coupling, the two-dimensional stochastic heat equation and the four-dimensional elliptic model have the same fluctuation amplitude $(1-r^2)^{-1/2}$ relative to their linearized fields. This comparison uses space-time tests for the heat equation. At criticality, [Berger et al., Remark 1.7](https://arxiv.org/pdf/2610.31614v1#page=8) explain the two-loop cancellation for two-dimensional KPZ in the critical stochastic heat flow (SHF) window. In the elliptic calculation the covariance and kinetic terms leave $(44-2)/64=21/32$. See Part I §1.3 and Part II §1.3 and §9.
 
 ## What one limiting kernel determines
 
-Part II §19 gives a new argument for independent review. Theorem 19.1 claims that both parameters can be recovered almost surely from one sample of the entire limiting kernel. In particular, different parameter pairs give mutually singular laws.
+[Part II](Anderson4D-II-Critical.pdf), Theorem 1.13, gives a single Borel map that recovers $(\theta,m)$ almost surely from one limiting kernel. Distinct corrected parameter pairs give mutually singular laws, even across different mollifiers. In particular, at fixed mollifier, different values of $u$ give mutually singular laws.
 
-- Section 19.1 characterizes the law by bounded tests of finite-cutoff operators.
-- Sections 19.2–19.4 use a calibrated constant mode for the mass and an average over nonzero Fourier modes for the coupling.
-- Section 19.5 recovers the coupling first, then uses that value to calibrate the mass. The construction still uses a deterministic reference family.
-
-The estimates for the recovery statistics concern samples of the limit law. They do not give a convergence rate in the original cutoff.
+Theorem 1.12 treats mass recovery. Appendices J and K develop the Fourier measurements used for joint recovery. Proposition 1.14 gives a volume-preserving deformation that changes the finite correction. Proposition 1.15 gives a separate two-copy test.
 
 ## Joining the review
 

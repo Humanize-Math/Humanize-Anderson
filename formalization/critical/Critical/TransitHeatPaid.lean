@@ -1,0 +1,135 @@
+import Critical.TransitHeatEvent
+import Critical.TransitHeatCommon
+
+noncomputable section
+namespace Critical.Shield.Method.Vary
+open PAM4D FixedMass MeasureTheory Modes Readout Seed Filter ProbabilityTheory Trajectory.FirstContact
+open Alarm Topology Alarm.Mass Set Trajectory.Body
+open scoped FixedMass NNReal InnerProductSpace
+local instance transitHeatPaidInst : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 680000
+
+variable {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  {W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω)}
+  {φ : UnitTorusMollifier}
+  {β N K B J : ℝ} {q : Plan β} {m : Method q.setup}
+  {D : Set ℝ}
+local notation "State" => Trajectory.Body
+open MeanPath
+local notation "Input" => ℝ × State × State
+namespace Gauge
+variable {A : ℝ} {s : Gauge W φ m B A} {w : Input} {j : ℕ}
+
+
+open Shot Shot.Backheat
+open scoped ENNReal
+open Tangent Tangent.Match Trajectory
+open Lifts (MatrixData)
+
+private theorem local_scale {u t D A : ℝ} {d : ℕ} (ht : 0 < t) (hu : 0 < u)
+    (ha : 0 < A) (hh : t ≤ A^d*u) (hd : 0 ≤ D) :
+    t*((8*(72*(A^2*Real.sqrt t)))^4*D/u^3) ≤ (576:ℝ)^4*A^(8+3*d)*D := by
+  have he : Real.sqrt t ^ 4 = t^2 := by rw [show (4:ℕ) = 2*2 by decide,pow_mul,Real.sq_sqrt ht.le]
+  rw [mul_pow,mul_pow,mul_pow,he,← mul_div_assoc,div_le_iff₀ (by positivity)]
+  have hp := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ht.le hh 3)
+    (by positivity : 0 ≤ (576:ℝ)^4*A^8*D)
+  rw [pow_add,mul_comm 3 d,pow_mul]
+  rw [mul_pow] at hp
+  linarith only [hp]
+
+namespace Room
+variable (h : s.Room w) {i : ℕ} {a D : ℝ} {U : ℕ → (ℕ → Ω) → UnitTorusOperator}
+    {X : Tangent.Match.Velocity MatrixData} (hj : j < s.grid.k) (hi : i < j)
+local notation "ν₀" => (Seed.product P : Measure (ℕ → Ω))
+local notation "t₀" => s.grid.t (j+1)
+local notation "t₁" => s.grid.t (i+1)
+local notation "p₀" => s.full_trial (lt_of_le_of_lt hi hj)
+
+
+/-- The price of the fixed window used by the local cascade. Retaining the
+probability of the subevent is useful at a rare activated site. -/
+theorem measured_window (hw : ∀ᶠ u in 𝓝 w, s.Room u) (hx : X.1 = 1)
+    {μ : Measure (ℕ → Ω)} [IsFiniteMeasure μ] (hμ : μ ≤ (ν₀).restrict (h.safe j))
+    (hm : AEStronglyMeasurable ((p₀).blockRow h a X (U i)) ((ν₀).restrict (h.safe i))) (hd : 0 ≤ D)
+    (he : (p₀).blockNorm h a X (U i) ≤ ENNReal.ofReal D)
+    (c : UnitTorus) {d : ℕ} (ht : t₀ ≤ A^d*t₁) :
+    Cost μ (fun z => (t₀*Real.sqrt (localEnergy (warm_pos (s.grid.pos (i+1)))
+      (h.faceKernel (hi.trans hj) (direction (reverseVelocity a w.2.1.2.1 X)) U z) c (72*(A^2*Real.sqrt t₀))))^2)
+      ((576:ℝ)^4*A^(8+3*d)*(D*(μ.real univ)^(63/128:ℝ))) := by
+  have hi' : i+1 < s.grid.k := lt_of_le_of_lt hi hj
+  have h₀ := s.grid.pos (j+1)
+  have h₁ := s.grid.pos (i+1)
+  have ha := s.pos
+  have hfac := s.first_full hi'
+  have hm' : AEStronglyMeasurable ((p₀).blockRow h a X (U i))
+      ((ν₀).restrict (h.safe (s.grid.firstFace (s.grid.logPoint (i+1))))) := by rwa [hfac]
+  have hμ' : μ ≤ (ν₀).restrict (h.safe (s.grid.firstFace (s.grid.logPoint (i+1)))) := by
+    rw [hfac]
+    exact hμ.trans (Measure.restrict_mono (h.heat_safe hi.le) le_rfl)
+  let R := 72*(A^2*Real.sqrt t₀)
+  let T := h.faceKernel (hi.trans hj) (direction (reverseVelocity a w.2.1.2.1 X)) U
+  let L z := localEnergy (warm_pos (s.grid.pos (i+1))) (T z) c R
+  let M := D*(μ.real univ)^(63/128:ℝ)
+  have hk : Cost μ L ((8*R)^4*M/t₁^3) := by
+    have hu := (p₀).window_event h hw hx hm' hd he hμ' c (show 0 < R by unfold R; positivity)
+    have hcontact : h.contact (p₀).bound (p₀).arc = h.faceContact (hi.trans hj) := by
+      have hh : ∀ {l} (hl : l ≤ s.grid.k)
+          (hy : s.grid.logPoint (i+1) ∈ s.grid.arc l), l = i →
+          h.contact hl hy = h.faceContact (hi.trans hj) := by
+        intro l hl hy he'
+        subst l
+        rfl
+      exact hh _ _ hfac
+    have he' : (p₀).terminal h (direction (reverseVelocity a w.2.1.2.1 X)) ((p₀).shiftedJet h (direction (reverseVelocity a w.2.1.2.1 X)) (U i)) = T := by
+      funext z
+      unfold Shot.terminal Shot.shiftedJet T faceKernel Shot.combined
+      rw [hcontact,hfac]
+    dsimp only at hu
+    rw [he',hcontact] at hu
+    simpa only [h.face_time (hi.trans hj)] using hu
+  have hL : ∀ z, 0 ≤ L z := fun z => local_nonneg _ _ _ _
+  change Cost μ (fun z => (t₀*Real.sqrt (L z))^2) _
+  have hsq (z) : (t₀*Real.sqrt (L z))^2 = (t₀)^2*L z := by rw [mul_pow,Real.sq_sqrt (hL _)]
+  simp_rw [hsq]
+  refine ⟨hk.1.const_mul _,?_⟩
+  rw [integral_const_mul]
+  have hM : 0 ≤ M := by unfold M; positivity
+  have hr : 0 < R := by unfold R; positivity
+  refine (mul_le_mul_of_nonneg_left hk.2 (sq_nonneg _)).trans ?_
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ (by positivity) (local_scale h₀ h₁ ha ht hM) _
+
+theorem measured_face (hw : ∀ᶠ u in 𝓝 w, s.Room u) (hx : X.1 = 1)
+    {μ : Measure (ℕ → Ω)} (hμ : μ ≤ (ν₀).restrict (h.safe j))
+    (hm : AEStronglyMeasurable ((p₀).blockRow h a X (U i)) ((ν₀).restrict (h.safe i))) :
+    AEStronglyMeasurable (h.faceKernel (hi.trans hj) (direction (reverseVelocity a w.2.1.2.1 X)) U) μ := by
+  have hi' : i+1 < s.grid.k := lt_of_le_of_lt hi hj
+  have hfac := s.first_full hi'
+  have hm' : AEStronglyMeasurable ((p₀).blockRow h a X (U i))
+      ((ν₀).restrict (h.safe (s.grid.firstFace (s.grid.logPoint (i+1))))) := by rwa [hfac]
+  have hμ' : μ ≤ (ν₀).restrict (h.safe (s.grid.firstFace (s.grid.logPoint (i+1)))) := by
+    rw [hfac]
+    exact hμ.trans (Measure.restrict_mono (h.heat_safe hi.le) le_rfl)
+  let T := h.faceKernel (hi.trans hj) (direction (reverseVelocity a w.2.1.2.1 X)) U
+  have hcontact : h.contact (p₀).bound (p₀).arc = h.faceContact (hi.trans hj) := by
+    have hh : ∀ {l} (hl : l ≤ s.grid.k)
+        (hy : s.grid.logPoint (i+1) ∈ s.grid.arc l), l = i →
+        h.contact hl hy = h.faceContact (hi.trans hj) := by
+      intro l hl hy he'
+      subst l
+      rfl
+    exact hh _ _ hfac
+  have he' : (p₀).terminal h (direction (reverseVelocity a w.2.1.2.1 X)) ((p₀).shiftedJet h (direction (reverseVelocity a w.2.1.2.1 X)) (U i)) = T := by
+    funext z
+    unfold Shot.terminal Shot.shiftedJet T faceKernel Shot.combined
+    rw [hcontact,hfac]
+  have hu := (p₀).measured_terminal h hw hx hm'
+  dsimp only at hu
+  rw [he'] at hu
+  exact hu.mono_measure hμ'
+
+end Room
+
+end Gauge
+end Critical.Shield.Method.Vary

@@ -1,0 +1,103 @@
+import Critical.TangentDuoCrudeLimit
+import Critical.AnnulusPowerActual
+import Critical.TangentDuoSpinFinal
+
+noncomputable section
+namespace Critical.Shield.Method.Vary
+open PAM4D FixedMass MeasureTheory Modes Readout Seed Filter ProbabilityTheory Trajectory.FirstContact
+open Alarm Topology Alarm.Mass Set Trajectory.Body
+open scoped FixedMass NNReal InnerProductSpace
+local instance annulusPowerSuiteFact : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 1350000
+
+variable {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  {W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω)}
+  {φ : UnitTorusMollifier}
+  {β N K B J : ℝ} {q : Plan β} {m : Method q.setup}
+  {D : Set ℝ}
+local notation "State" => Trajectory.Body
+
+open MeanPath
+namespace Gauge
+variable (s : Gauge W φ m B N) {M : ℝ} {x : State} {j : ℕ} {u : ℝ}
+
+open Trajectory.Body.Link LinearFlow LinearFlow.GridLine Secant Coordinates
+variable {A R l r κ C T D₀ δ θ ξ M₀ : ℝ} {p z p' z' : Record.Box}
+  {v : Gauge W φ m B (scale j)} {v' : Gauge W φ m.half B (scale (j+1))}
+  {c : ℝ → ℝ} {k i : ℕ}
+
+variable {b : ℝ → State} {a L : Coordinates.Kinetic} {Hs σ : ℝ}
+  {pulse₀ : (ℕ → Ω) → UnitTorusOperator}
+
+local notation "law₀" => (Seed.product P : Measure (ℕ → Ω))
+local notation "η₀" => constantMode (Seed.copy W 0)
+
+variable {y : ℝ}
+
+open Tangent.Origin Tangent.Radii
+variable {g : Gauge W φ m B M}
+
+open Tangent
+local notation "Bloc" => Tangent.Match.Velocity Lifts.MatrixData
+
+namespace Board
+
+open Cubic.Feed.Scalar (markPrice)
+open Room
+local notation "endIndex" => Tangent.Radii.count N M θ
+local notation "r₀" => Tangent.Radii.radius N M θ 0
+variable [StandardBorelSpace Ω] [Nonempty Ω]
+variable {H f d₀ : ℝ} {e : State}
+
+open Cubic.Feed (endPrice)
+local notation "s₀" => Tangent.Radii.radius M M θ 0
+
+variable {C₀ K₀ : ℝ}
+
+open TwoLoop.Return.Difference
+local notation "rtime" => Tangent.Radii.radius N M θ
+open scoped ENNReal
+
+
+open Cubic.Feed (duoScale)
+
+
+/-- Terminal row estimates with the two sensor inputs supplied by the
+ordinary and weighted heat-column moments on the same board. -/
+theorem SensorSetup.spin_certified16 {u : ℝ} (h : SensorSetup W φ m B K u)
+    (hcover : RestartCover W φ m B K)
+    (hsc : Alarm.Selection.Screens W φ m 2 B (crudePrice m+13))
+    (hB : 0 < B) (family : Alarm.Family m)
+    (hnorm : Collar.normalized m) (hT : TalentiSharpSobolev4) (hh : 103 < m.H)
+    (hδ : q.δ ≤ β) (hβ : β ≤ 1/100000000)
+    (hg : ∀ᶠ M in atTop, Nonempty (Gauge W φ m B M)) :
+    ∀ᶠ R in atTop, ∀ᶠ J in atTop, ∀ θ : ℝ, 0 < θ → θ ≤ 1/5000000000 → ∀ᶠ D₀ in atTop,
+    ∀ ε : ℝ, 16*θ ≤ ε → ε ≤ 1/50 →
+    ∀ C f d₀ : ℝ, 1 ≤ C → Reading.charge ≤ C → 0 < f → f ≤ β/32 →
+    ∀ C₀ K₀ H : ℝ, 0 ≤ C₀ →
+    ∀ᶠ N in atTop, ∀ {A M σ u₀ r v : ℝ} {s : Gauge W φ m B A}
+      {b : ℝ → State} {L : Coordinates.Kinetic}
+      (d : Board s (-A,b r,0) N θ M) (p : FlatBoard d.room.self_of_nhds θ D₀),
+      p.MeasuredEnd → d.DecisionSignals → d.SensorLine →
+      PathInputs W φ m B J R f d₀ N A hβ →
+      MeanPath.Interior (s.sample (b r)) P R u₀ → Trajectory.Body.Safe β J A (b r) →
+      s.FreeLevel (b r) → 0 < σ → ‖L‖ ≤ 1 → cellMassSpeed A N J σ b r →
+      |σ⁻¹*v| ≤ 800/Real.sqrt N →
+      let e := arcDirection b r v (σ • L)
+      let Y := readingVelocity (Tangent.Radii.radius A A θ 0) (b r).2.1 e
+      (forward (Tangent.Radii.radius A A θ 0) (b r).2.1 Y = 0 ∨
+        σ ≤ readingLimit A * ‖forward (Tangent.Radii.radius A A θ 0) (b r).2.1 Y‖) →
+      d.room.self_of_nhds.PathProbes e (Tangent.Radii.radius N A θ 0) N σ f d₀ →
+      d.ActualRows p e σ C₀ K₀ H →
+      (∀ i, ∀ hi : i < p.grid.part.count, (∀ k ≤ i, p.terminalRows.D k Y ≤ N^(1/50:ℝ)*σ) →
+        p.SpinProjected hi Y (b r).2.1 (duoScale N σ) ∧ p.SpinNear hi Y (duoScale N σ)) →
+      (∀ i ≤ p.grid.part.count, p.terminalRows.D i Y ≤ N^ε*σ/2) ∧
+        ∀ i < p.grid.part.count, p.ReturnBounds i Y (b r).2.1 (duoScale N σ) := by
+  obtain ⟨hgrad,hpat⟩ := h.terminal_samples16 hB family hT hh hδ hβ
+  exact h.spin_tested hcover hsc hB family hnorm hT hh hδ hβ hg
+    (sensor_jets W φ m B) family.moving hgrad hpat
+
+end Board
+end Gauge
+end Critical.Shield.Method.Vary

@@ -1,0 +1,134 @@
+import Critical.TransitArcSpanLower
+
+noncomputable section
+namespace Critical.Shield.Method.Vary
+open PAM4D FixedMass MeasureTheory Modes Readout Seed Filter ProbabilityTheory Trajectory.FirstContact
+open Alarm Topology Alarm.Mass Set Trajectory.Body
+open scoped FixedMass NNReal InnerProductSpace
+local instance arcSpanColdInst : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 700000
+
+variable {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  {W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω)}
+  {φ : UnitTorusMollifier}
+  {β N K B J : ℝ} {q : Plan β} {m : Method q.setup}
+  {D : Set ℝ}
+local notation "State" => Trajectory.Body
+local notation "Input" => ℝ × State × State
+open MeanPath
+variable {L R A M y : ℝ} {w u : Input} {s : Gauge W φ m B A} {j : ℕ}
+
+open Trajectory (activeStrip stateBox Rules direction velocities)
+variable {n : ℕ} {C : ℝ} {r : Rules}
+
+open Tangent Tangent.Match Tangent.Radii
+open Lifts (MatrixData)
+open Trajectory.Chart (moveCost)
+variable {θ g a b d : ℝ} {T : Readings MatrixData}
+
+open Tangent.Origin TwoLoop.Physical
+
+namespace Gauge
+
+
+namespace Room
+local notation "ν₀" => (Seed.product P : Measure (ℕ → Ω))
+local notation "I" => Grid 4
+variable (h : s.Room w)
+open Outer.Modulation
+local notation "Op" => UnitTorusOperator
+local notation "H" => UnitTorusL2
+
+local notation "ν₁" => Seed.product P
+
+open RealAxis.HeatSymbol Outer Outer.Residual
+open Alarm.OffBall.Collar
+
+open Alarm.OffBall
+
+open Alarm.OffBall.Source
+open Tangent.Even
+variable {rates : Contact.Rates} {e : TailRange}
+
+
+theorem peel_span (y : ℝ) :
+    radiusTime (y-Real.log 32/2) = radiusTime y/32 := by
+  unfold radiusTime
+  have he : Real.exp (2*(y-Real.log 32/2)) = Real.exp (2*y)/32 := by
+    rw [show 2*(y-Real.log 32/2) = 2*y-Real.log 32 by ring,Real.exp_sub,
+      Real.exp_log (by norm_num : (0:ℝ)<32)]
+  simpa only [two_mul,Real.exp_add,pow_two] using he
+
+private theorem span_shift {Z : Type} [MeasurableSpace Z] {μ : Measure Z}
+    {V : Z → Op} {p : ℕ} {σ σ' : ℝ} {hs : 0 < σ} {ht : 0 < σ'}
+    {r E : ℝ} (he : σ = σ')
+    (h : Arc.Entries μ p hs r V E) :
+    Arc.Entries μ p ht r V E := by
+  subst σ'
+  exact h
+
+private theorem span_entry {Z : Type} [MeasurableSpace Z] {μ : Measure Z}
+    {V : Z → Op} {p : ℕ} {t M' : ℝ} (ht : PointCut.EarlySpan t y)
+    (ht' : radiusTime t = radiusTime y/32) (ha : M' = M)
+    (hn : 1 ≤ M) (hC : 0 < C)
+    (hread : Arc.Entries μ p (Force.peeling t) (Real.exp t) V (C*Arc.Scale.price M' p)) :
+    Arc.Entries μ p (show 0 < radiusTime y/512 by have := Alarm.Mass.pos y; positivity)
+      (Real.exp y) V (8^6*C*Arc.Scale.price M p) := by
+  subst M'
+  have hn' := mul_nonneg hC.le (Arc.Scale.pos hn p).le
+  have hz' : radiusTime t/16 = radiusTime y/512 := by rw [ht']; ring
+  obtain ⟨h₁,h₂⟩ := ht.pair
+  refine span_shift hz' (hs:=Force.peeling t) ?_
+  intro x z
+  refine (hread x z).mono (mul_nonneg (Arc.weight_pos (Real.exp_pos _) x z).le (by positivity)) ?_
+  refine mul_le_mul (Arc.weight_mono (Real.exp_pos _) h₁ x z) ?_ (by positivity)
+    (Arc.weight_pos (Real.exp_pos _) x z).le
+  exact (div_le_div_of_nonneg_left hn' (by positivity)
+    (pow_le_pow_left₀ (by positivity) (show Real.exp y/8 ≤ Real.exp t by
+      linarith only [h₂]) 6)).trans_eq (by ring)
+
+theorem entries_span (hc : PeelControl W φ q m 2 B J rates e) (hz : e.z ≤ 1)
+    (hmv : MovingProbes m) (hm : m.Profiles) :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ M : ℝ in atTop,
+    ∀ {a : Course (Space Ω) m}, a.i.length = M → ∀ {j : ℕ}, j < a.r.k →
+      PointCut.BeforeRecord W φ m B J rates a j →
+      ∀ {y : ℝ}, y ∈ a.r.arc j → a.r.logPoint 0 ≤ y-Real.log 32/2 →
+      ∀ p : ℕ, 0 < p → Arc.Entries (supply P) p
+        (show 0 < radiusTime y/512 by have := Alarm.Mass.pos y; positivity)
+        (Real.exp y) (courseField a j y) (C*Arc.Scale.price M p) := by
+  obtain ⟨C,hC,hh⟩ := PointCut.span_entries hc hz hmv hm
+  refine ⟨8^6*C,by positivity,?_⟩
+  filter_upwards [hh,eventually_ge_atTop (1:ℝ)] with M hM hn
+  intro a ha j hj ho y hy hstart p hp
+  let t := y-Real.log 32/2
+  have hs : radiusTime t = radiusTime y/32 := peel_span y
+  have htime : radiusTime y = 32*radiusTime t := by rw [hs]; ring
+  have hv : PointCut.EarlySpan t y :=
+    ⟨sub_le_self _ (half_pos (Real.log_pos (by norm_num))).le,htime.le⟩
+  have ht' := hM (a:=a) ha hj ho hy hv hstart htime p hp
+  exact span_entry hv hs ha hn hC ht'
+
+theorem prefix_span (hc : PeelControl W φ q m 2 B J rates e) (hz : e.z ≤ 1)
+    (hmv : MovingProbes m) (hm : m.Profiles) :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ M : ℝ in atTop,
+    ∀ {A : ℝ} {s : Gauge W φ m B A} {w : Input} (h : s.Room w)
+      (g : Gauge W φ m B (-w.1)), -w.1 = M → A ≤ -w.1 → ⌊-w.1⌋₊ = ⌊A⌋₊ →
+    ∀ {j : ℕ} (hj : j < s.grid.k), PointCut.BeforeRecord W φ m B J rates (g.sample w.2.1) j →
+      ∀ {y : ℝ} (hy : y ∈ s.grid.arc j), y < -β*(-w.1) →
+      (g.sample w.2.1).r.logPoint 0 ≤ y-Real.log 32/2 →
+      ∀ p : ℕ, 0 < p → ∀ x z, Bound ν₀ p (fun u =>
+        physicalHeatSmoothedKernel (show 0 < radiusTime y/512 by have := Alarm.Mass.pos y; positivity) ((h.contact hj.le hy).field u) (x,z))
+        (Arc.weight (Real.exp y) x z*(C*Arc.Scale.price M p/(Real.exp y)^6)) := by
+  obtain ⟨C,hC,hh⟩ := entries_span hc hz hmv hm
+  refine ⟨C,hC,?_⟩
+  filter_upwards [hh,eventually_ge_atTop (1:ℝ)] with M hM hn
+  intro A s w h g he hl hf j hj ho y hy ht hstart p hp x z
+  obtain ⟨hk,hy',_⟩ := h.pulse_arc g hl hf hj hy ht
+  have ht' := hM ((g.at_length w.2.1).trans he) hk ho hy' hstart p hp
+  exact pulse_bound (h.pulse_entries g hl hf hj hy ht ht') hp (Real.exp_pos _)
+    (mul_nonneg hC.le (Arc.Scale.pos hn p).le) (h.contact hj.le hy).field_meas x z
+
+end Room
+end Gauge
+end Critical.Shield.Method.Vary

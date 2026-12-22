@@ -1,0 +1,75 @@
+import PaperAlignment.CommonPhiPriorBanks
+import PaperAlignment.CommonPhiPriorTransfer
+import PaperAlignment.CommonPhiPriorColumn
+
+noncomputable section
+namespace Critical.Shield.Prescribed
+open PAM4D FixedMass MeasureTheory Modes Readout Seed Filter Set Topology
+open RealAxis.HeatSymbol Method.Vary Method.Vary.Lens
+open Trajectory.FirstContact
+open scoped FixedMass NNReal InnerProductSpace
+local instance commonPhiPriorCoverFact : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 850000
+local notation "State" => Trajectory.Body
+open Trajectory.Body
+
+variable {β : ℝ} {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  {W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω)}
+  {φ : UnitTorusMollifier} {q : Seed.Plan β} {m : Method q.setup}
+  {B n L s σ : ℝ} {Gₐ : KineticMatrix}
+  {a : Gauge W φ m B n} {x v : State}
+
+local notation "Input" => ℝ × State × State
+open Method
+local notation "P₀" => (Seed.product P : Measure (ℕ → Ω))
+local notation "Q₀" => (Method.supply P)
+
+open Tangent VaryMatrix
+open scoped ContinuousMap
+open Alarm Selection
+open scoped ComplexConjugate
+namespace PhiPlane
+variable {hₐ : matrixCube Gₐ (1/8)} {w : Input} {j : ℕ} (h : PhiPlane a hₐ w)
+  (hj : j < a.grid.k) (z : Space Ω)
+local notation "τ" => a.grid.t (j+1)
+local notation "δ₀" => 10*q.setup.δ
+local notation "α₀" => matrixHeat Gₐ hₐ
+
+variable {α J D : ℝ} {M k : ℕ} {ha : 0 < α} {l : Direct.List} {E : ℕ → ℕ → ℝ}
+
+variable {U : ℕ → ℕ → Finset ℕ}
+
+/-- The older layers are specified for each pair of probe and nominal
+index, before the bank size, mesh and physical parameters are selected. -/
+def BankCover (q : Plan β) (m : Method q.setup) (J : ℝ) (M : ℕ) (ha : 0 < α)
+    (l : Direct.List) (E : ℕ → ℕ → ℝ) (U : ℕ → ℕ → Finset ℕ) : Prop :=
+  ∀ b : Shadow.Frame (10*q.setup.δ) q.setup.g (energyLimit q), (M:ℝ) ≤ b.w.L →
+    b.w.width ≤ m.width.B*Real.sqrt b.w.t → b.w.width ≤ b.w.radius →
+    b.w.probes = m.probes (Real.sqrt b.w.t) → Selection.scoreAt b.w b.p.y ≤ 2*m.H →
+    ∃ r ≤ M, ∃ d ≤ M, ∀ u ∈ U r d, u+1 ≤ b.j ∧
+      E r d < Shadow.excess (b.earlier u) ha.le J (Shadow.weight (10*q.setup.δ) m.H J) (l.probe r).asLp
+
+theorem bank_cover (q : Plan β) (m : Method q.setup) (hB : 0 ≤ m.width.B)
+    (d : Direct.List) (hJ : 1 ≤ J) (hδ : J*(8*(10*q.setup.δ)*(2*m.H+1)) < 1)
+    (ha : 0 < α) (l : Direct.List) (E : ℕ → ℕ → ℝ)
+    (U : ℕ → ℕ → Finset ℕ) (hU : ∀ i j u, u ∈ U i j → j ≤ u)
+    (small : ∀ i, Tendsto (E i) atTop (𝓝 0)) :
+    ∀ᶠ M : ℕ in atTop, BankCover q (Selection.method hB d M m) J M ha l E U :=
+  Shadow.Frame.bank_finite (energyLimit q) hB d (mul_pos (by norm_num) q.setup.pos) q.setup.ratio
+    hJ m.pos.le hδ ha l E U hU small
+
+theorem bank_covered (hc : BankCover q m J M ha l E U)
+    (hn : (M:ℝ)/β ≤ n) (hw : m.width.B/m.C+1 ≤ n)
+    (i : Fin (a.grid.tiles j).n) (hf : z ∈ h.localFailure j i) :
+    ∃ r ≤ M, ∃ d ≤ M, ∀ u ∈ U r d, u+1 ≤ j ∧
+      E r d < h.probeExcess ha J l hj i r u z := by
+  obtain ⟨p,hp,hs⟩ := h.witness z i hf
+  have he : m.width.B ≤ m.C * (⌊n⌋₊:ℝ) := by
+    rw [mul_comm m.C,←div_le_iff₀ m.size]
+    linarith only [hw,Nat.lt_floor_add_one n]
+  exact hc (h.frame hj i z p hp) (h.period hj z i hn) le_rfl
+    (mul_le_mul_of_nonneg_right he (Real.sqrt_nonneg _)) rfl hs
+
+end PhiPlane
+end Critical.Shield.Prescribed

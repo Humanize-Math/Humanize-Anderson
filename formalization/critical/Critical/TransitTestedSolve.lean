@@ -1,0 +1,94 @@
+import Critical.TransitTestedFlight
+import Critical.TransitMomentSolve
+
+noncomputable section
+namespace Critical.Shield.Method.Vary
+open PAM4D FixedMass MeasureTheory Modes Readout Seed Filter ProbabilityTheory Trajectory.FirstContact
+open Alarm Topology Alarm.Mass Set Trajectory.Body
+open scoped FixedMass NNReal InnerProductSpace
+local instance transitTestedSolveFact : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 850000
+
+variable {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  {W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω)}
+  {φ : UnitTorusMollifier}
+  {β N K B J : ℝ} {q : Plan β} {m : Method q.setup}
+  {D : Set ℝ}
+local notation "State" => Trajectory.Body
+local notation "Input" => ℝ × State × State
+open MeanPath
+variable {L R A M y : ℝ} {w u : Input} {s : Gauge W φ m B A} {j : ℕ}
+
+open Trajectory (activeStrip stateBox Rules direction velocities)
+variable {n : ℕ} {C : ℝ} {r : Rules}
+
+open Tangent Tangent.Match Tangent.Radii
+open Lifts (MatrixData)
+open Trajectory.Chart (moveCost)
+variable {θ g a b d : ℝ} {T : Readings MatrixData}
+
+variable [StandardBorelSpace Ω] [Nonempty Ω] {f : ℕ} {len : ℕ → ℕ} {δ c α : ℝ}
+
+namespace Shooting
+local notation "k₀" => Tangent.Radii.count N A θ
+local notation "r₀" => Tangent.Radii.radius N A θ 0
+
+variable (h : Regime C N θ) (p : Fit N A θ) (hg : 0 < w.2.1.2.1) (hq : w.2.1.2.1^2*N ≤ 64)
+  (he : |Gauge.leading w.2.1| ≤ C)
+  (hf : Matched (T.m 0) (T.b 0) C (Gauge.leading w.2.1) N w.2.1.2.1 a b)
+  (hi : T.Initial ((h.geometry p hg hq).budget h.ready) (h.geometry p hg hq).size a b)
+  (ht : T.Iteration ((h.geometry p hg hq).budget h.ready) (h.geometry p hg hq).size a b)
+
+include he hf hi ht in
+
+theorem tested_control (G : Trajectory.DirectionTest) (hC : C ≤ N)
+    (hK : 1280 ≤ K) (hd : 0 < δ) (hc : 0 < c) (hδ : δ ≤ 1/400)
+    (hk : 184*(1+C)*64 ≤ K) (hr : c ≤ β/240)
+    (hctrl : Gauge.StubControl W φ m B J R N f len)
+    (htrack : Gauge.EndControl W φ m B J R N C α)
+    (hs : ActiveCenter W φ m B J R N n w) (hn : ⌊A⌋₊ = n) (ha : A = max N (n:ℝ))
+    (hw : ∀ᶠ u in 𝓝 w, s.Room u)
+    {P : s.Shot (-Critical.Budget.a*A)} (d₀ : Gauge.EndBlock P hw.self_of_nhds (r₀))
+    (e : Gauge.Bounds) (heq : T.D = (d₀.close (k₀) e).D)
+    (htp : ∀ X : Tangent.Match.Velocity MatrixData, X.1 = 1 → ‖direction (reverseVelocity (r₀) w.2.1.2.1 X)‖ ≤ Real.exp (8*A) →
+      P.FixedTransport hw.self_of_nhds (d₀.U X))
+    (hb : ∀ ρ : State, let x := Tangent.Match.trial a b w.2.1.2.1 (1,ρ)
+      T.matrix (k₀) x = 0 →
+      Gauge.Board.testedFlight (s:=s) (w:=w) (N:=N) (θ:=θ) G f len n J R C x) :
+    let r := Gauge.wideInstrument W φ m B J R hK hd hc C α
+    ∃ v ∈ velocities kinetic (moveCost K N δ), ∀ᶠ u in 𝓝[stateBox n] w,
+      v ∈ ((G.limitRule (observe W φ m B J R r)).tests N n).good u := by
+  intro r
+  let z := resolved h p hg hq he hf hi ht
+  obtain ⟨ρ,hρ,_⟩ := z.solve
+  have hh := (resolved_finish h p hg hq he hf hi ht ρ).mp hρ
+  have h₀ : z.move ρ ∈ velocities kinetic (moveCost K N δ) :=
+    z.admissible (r:=r) ρ hρ hδ hk
+  have hv := z.speed_bound ρ hρ hC p.low
+  have hvel := z.velocities_hit ρ hρ
+  have hb' : ‖kinetic (z.move ρ)‖ ≤ A^2 := by
+    change ‖-ρ.2.2‖ ≤ _
+    rw [norm_neg]
+    apply le_trans _ (one_le_pow₀ (h.ready.large.trans p.low))
+    linarith only [z.coordinates ρ hρ,abs_nonneg ρ.1,abs_nonneg ρ.2.1]
+  have he' : z.move ρ = reverseVelocity (r₀) w.2.1.2.1
+      (Tangent.Match.trial a b w.2.1.2.1 (1,ρ)) := resolved_same h p hg hq he hf hi ht ρ
+  rw [he'] at h₀ hv hvel hb'
+  obtain ⟨hh₀,hh₁⟩ := hb ρ hh hvel.1 hvel.2 hv
+  refine ⟨_,h₀,G.together (observe W φ m B J R r) (hh₀.good hctrl hs hn ha hw hv hb' hK hd hc hr ?_) hh₁⟩
+  refine htrack (k:=k₀) (e:=e) (X:=Tangent.Match.trial a b w.2.1.2.1 (1,ρ))
+    hw d₀ hs hn ha rfl hv (htp _ rfl hv) ?_
+  have hy : -Critical.Budget.a*A ≤ 0 := by
+    unfold Critical.Budget.a
+    linarith only [s.pos]
+  have hh' := (resolved h p hg hq he hf hi ht).read_bound ρ hρ
+    (resolved_read h p hg hq he hf hi ht hy zero_le_one
+      (Real.one_le_exp_iff.mpr (by linarith only [s.pos])))
+  rw [neg_mul,sub_neg_eq_add,one_mul] at hh'
+  rw [← heq]
+  exact hh'
+
+end Shooting
+
+end Critical.Shield.Method.Vary

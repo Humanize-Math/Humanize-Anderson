@@ -12,13 +12,13 @@ If a result overlaps with work of your own or someone else's, please tell us whi
 2. Open an issue with the part, draft version or commit, the statement or equation number and the exact step you checked. Explain which inputs you took as assumptions.
 3. Write out the estimate you obtained or the point where the argument stopped. Say which later conclusions depend on that step. A complete review of the paper is unnecessary.
 
-For example, a report on Part II, Lemma 17.2 could isolate the remainder after differentiating in the shape direction, list the norms used and explain whether the claimed bound is uniform along the interpolation.
+For example, a report on Part II, §9.4 could isolate the remainder in the reciprocal coupling equation, integrate it over the comparison interval and explain whether the bound preserves the finite shift.
 
 ## Check or change Lean code
 
-Start with the [Lean guide](formalization/subcritical/README.md) and the [review questions](REVIEW.md#lean-review-of-part-i). For a build report, include the commit, toolchain, command, module and first relevant diagnostic. For a mathematical issue, give the declaration and compare its hypotheses and conclusion with the numbered statement in Part I.
+For Part I, see the [subcritical guide](formalization/subcritical/README.md) and [review questions](REVIEW.md#lean-review-of-part-i). For Part II, see the [critical guide](formalization/critical/README.md) and [review questions](REVIEW.md#lean-review-of-part-ii). For a build report, include the commit, toolchain, command, module and first relevant diagnostic. For a mathematical issue, give the declaration and compare its hypotheses and conclusion with the corresponding statement in the manuscript.
 
-When editing the proof, describe any change to the public theorem or its assumptions. Run the [build and audit](formalization/subcritical/README.md#build-and-audit) and report what you could reproduce. Include source files and any intentional changes to the dependency pins. Keep local caches and build products out of the commit.
+When editing the proof, describe any change to the public theorem or its assumptions. Follow the build and audit instructions for the part you changed and report what you could reproduce. Include source files and any intentional changes to the dependency pins. Keep local caches and build products out of the commit.
 
 ## Propose a revision
 
@@ -34,7 +34,7 @@ To record a review, add a row in [the review log](REVIEW.md#review-log) linking 
 
 ## Build the manuscripts
 
-Use a TeX distribution with pdfLaTeX and AMS-LaTeX. The v0.6 PDFs were built with TeX Live 2024. Each source contains its own references. Part II includes Appendix T. Neither build requires a separate bibliography file, external figures or Python.
+Use a TeX distribution with pdfLaTeX and AMS-LaTeX. Each source contains its own references. Neither build requires a separate bibliography file, external figures or Python.
 
 From the repository root, run the three commands for the paper you edited. The repeated passes resolve the contents and cross-references.
 
@@ -67,10 +67,10 @@ python -m pip install numpy==2.3.5
 python checks/check_mollifier_shift.py
 ```
 
-| Script | What to compare in Part II, v0.6 |
+| Script | What to compare in Part II |
 | --- | --- |
-| [check_two_loop_heat.py](checks/check_two_loop_heat.py) | The exact contraction in §9.2 gives $d_1/I_*^2=42$ and $\gamma=21/32$. The coefficient of $(\log L)/L$ in the relative correction to $\lambda_\varepsilon$ is $-21/64$. |
-| [check_two_loop_quadrature.py](checks/check_two_loop_quadrature.py) | Independent quadrature with 20 and 28 nodes gives $F(zI)=44-16z$ and the scalar coefficient $1-8z$ of $G_1(zI)$ for the four tested values of $z$. |
-| [check_mollifier_shift.py](checks/check_mollifier_shift.py) | Compare the heat and physical-space integrals in §9.3. For $a=2$ in (18.7), the ellipsoid gives $C_\psi(I)-C_\varphi(I)\approx0.285566804635$ and the first two diagonal shifts sum to approximately $0.004679832987$. |
+| [check_two_loop_heat.py](checks/check_two_loop_heat.py) | In §§9.3–9.4 the variance and kinetic terms combine to give $42 I_*^2$ and hence $\gamma=21/32$. The coefficient of $(\log L)/L$ in the relative correction to $\lambda_\varepsilon$ is $-21/64$. |
+| [check_two_loop_quadrature.py](checks/check_two_loop_quadrature.py) | With $I_*=1$, independent quadrature with 20 and 28 nodes for the integrals in §9.3 gives $F(zI)=44-16z$ and the scalar coefficient $1-8z$ of $G_1(zI)$ for the four tested values of $z$. |
+| [check_mollifier_shift.py](checks/check_mollifier_shift.py) | Compare the heat and physical-space integrals in §9.4 and Appendix F. For $a=2$ in Proposition 1.14, the ellipsoid gives $C_\psi(I)-C_\varphi(I)\approx0.285566804635$ and the first two diagonal shifts sum to approximately $0.004679832987$. |
 
 These checks cover finite calculations. They leave the scale-dependent error bounds, probabilistic estimates and limiting arguments open for review.

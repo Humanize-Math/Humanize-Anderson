@@ -1,0 +1,76 @@
+import PaperAlignment.CommonPhiQuietArc
+
+noncomputable section
+namespace Critical.Shield.Prescribed
+open PAM4D FixedMass MeasureTheory Modes Readout Seed Filter Set Topology
+open RealAxis.HeatSymbol Method.Vary Method.Vary.Lens
+open Trajectory.FirstContact
+open scoped FixedMass NNReal InnerProductSpace ContDiff
+local instance commonPhiQuietWindowFact : Fact (0 < (1:ℝ)) := ⟨zero_lt_one⟩
+attribute [local instance] Critical.fourier_separable
+set_option maxHeartbeats 850000
+local notation "State" => Trajectory.Body
+open Trajectory.Body
+
+variable {β : ℝ} {Ω : Type} [MeasurableSpace Ω] {P : ProbabilityMeasure Ω}
+  {W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω)}
+  {φ : UnitTorusMollifier} {q : Seed.Plan β} {m : Method q.setup}
+  {B n L s σ : ℝ} {Gₐ : KineticMatrix}
+  {a : Gauge W φ m B n} {x v : State}
+
+
+open Method Alarm
+open Tangent.Match Lifts
+namespace FrozenMatrix
+variable {Q : ℝ} {M' : KineticMatrix}
+
+local notation "Args" => (ℝ × State) × MatrixData
+variable {c : ℝ} {M D : KineticMatrix}
+
+variable {A Cₘ x₀ : ℝ}
+
+/-- The scalar cap holds through both faces and the complete arcs for
+every mesh point with squared radius at most twice its initial value. -/
+theorem quiet_window (W : WhiteNoiseLaw (volume : Measure UnitTorus) (P : Measure Ω))
+    (φ : UnitTorusMollifier) (m : Method q.setup) (hβ : β ≤ 1/100)
+    (hH : 4 ≤ m.H) (hδ : 6*(10*q.setup.δ) ≤ 1/4)
+    (hC : 0 < Cₘ) (hx : x₀ ≤ 1/4) :
+    ∀ᶠ A : ℝ in atTop, ∀ᶠ n : ℕ in atTop, ∀ B : ℝ, 1 ≤ B →
+    ∀ b : Bank, let m := {m with probes := b.tests}
+    ∀ a : Gauge W φ m B n,
+    ∀ (L c Q : ℝ) (M D : KineticMatrix) (h : FullWindow n Cₘ x₀ L c Q M D),
+      let i := cutoff (a.pos.trans_le h.length.1) h.positive
+      ∃ p : AnchorSite a i (center i c M) D, ∀ (j : ℕ) (hj : j ≤ a.grid.k),
+        a.grid.t j ≤ 2*a.startTime → ∀ v : a.grid.arc j,
+        |(p.interior.phiPlane p.lower p.upper p.matrix).capValue hj v| < A*Q/100 := by
+  let D₀ := φ.exists_initialNoiseTest_scale.choose
+  filter_upwards [eventually_gt_atTop (100*(Cₘ+(D₀^2+Cₘ)/(10*q.setup.δ)))] with A hA
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually
+    (eventually_ge_atTop (2*Cₘ*(2*Real.pi)^2)),tendsto_natCast_atTop_atTop.eventually
+    (eventually_gt_atTop (2*(φ.radius+3)))] with n hN hn
+  intro B hB b m' a L c Q M D h i
+  have p := h.site a hβ hC hx hN
+  refine ⟨p,?_⟩
+  intro j hj ht v
+  have hi : i.length = L := length_eq _ _
+  have hu : 2*(φ.radius+3) < Real.exp i.length :=
+    (hn.trans_le (h.length.1.trans_eq hi.symm)).trans_le (by linarith only [Real.add_one_le_exp i.length])
+  rw [show Real.exp i.length = 1/i.ε from Real.exp_log (one_div_pos.mpr i.positive),
+    lt_div_iff₀ i.positive,mul_comm _ i.ε] at hu
+  have hd := φ.exists_initialNoiseTest_scale.choose_spec.2 _ i.positive hu
+  have hm : |c-1| < Cₘ*(coupling i.strength i.ε)^2*(i.ε⁻¹)^2 := by
+    unfold i
+    rw [mass_unit]
+    exact h.mass
+  have hr := p.quiet_arc b rfl hH hδ hB hj ht v hC.le h.pair.symm hd hm.le
+  have hq : (coupling i.strength i.ε)^2 = Q := by
+    unfold i
+    rw [coupling_eq,Real.sq_sqrt h.positive.le]
+  refine hr.trans_lt ?_
+  change (Cₘ+(D₀^2+Cₘ)/(10*q.setup.δ))*(coupling i.strength i.ε)^2 < _
+  rw [hq]
+  linarith only [mul_lt_mul_of_pos_right hA h.positive]
+
+#print axioms quiet_window
+end FrozenMatrix
+end Critical.Shield.Prescribed
