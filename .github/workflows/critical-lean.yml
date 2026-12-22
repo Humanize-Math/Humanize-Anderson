@@ -1,0 +1,136 @@
+name: Critical Lean
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/critical-*.yml'
+      - 'formalization/critical/**/*.lean'
+      - 'formalization/critical/ci/**'
+      - 'formalization/critical/References.tsv'
+      - 'formalization/critical/lean-toolchain'
+      - 'formalization/critical/lakefile.toml'
+      - 'formalization/critical/lake-manifest.json'
+      - 'formalization/subcritical/FixedMass/**/*.lean'
+      - 'formalization/subcritical/PAM4D/**/*.lean'
+  workflow_dispatch:
+    inputs:
+      clean:
+        description: Rebuild all project modules without a previous run's cache
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: critical-lean-main
+  cancel-in-progress: false
+
+# Each stage stops between batches, before the hosted runner's six-hour limit.
+# Pass the exact cache key to its successor. Skip unused stages after completion.
+jobs:
+  build1:
+    name: Build 1
+    if: github.repository == 'Humanize-Math/Humanize-Anderson' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 1
+      clean: ${{ github.event_name == 'workflow_dispatch' && inputs.clean }}
+
+  build2:
+    name: Build 2
+    needs: build1
+    if: needs.build1.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 2
+      previous: ${{ needs.build1.outputs.checkpoint }}
+
+  build3:
+    name: Build 3
+    needs: build2
+    if: needs.build2.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 3
+      previous: ${{ needs.build2.outputs.checkpoint }}
+
+  build4:
+    name: Build 4
+    needs: build3
+    if: needs.build3.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 4
+      previous: ${{ needs.build3.outputs.checkpoint }}
+
+  build5:
+    name: Build 5
+    needs: build4
+    if: needs.build4.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 5
+      previous: ${{ needs.build4.outputs.checkpoint }}
+
+  build6:
+    name: Build 6
+    needs: build5
+    if: needs.build5.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 6
+      previous: ${{ needs.build5.outputs.checkpoint }}
+
+  build7:
+    name: Build 7
+    needs: build6
+    if: needs.build6.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 7
+      previous: ${{ needs.build6.outputs.checkpoint }}
+
+  build8:
+    name: Build 8
+    needs: build7
+    if: needs.build7.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 8
+      previous: ${{ needs.build7.outputs.checkpoint }}
+
+  build9:
+    name: Build 9
+    needs: build8
+    if: needs.build8.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 9
+      previous: ${{ needs.build8.outputs.checkpoint }}
+
+  build10:
+    name: Build 10
+    needs: build9
+    if: needs.build9.outputs.complete == 'false'
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 10
+      previous: ${{ needs.build9.outputs.checkpoint }}
+
+  audit:
+    name: Audit Part II
+    needs: [build1, build2, build3, build4, build5, build6, build7, build8, build9, build10]
+    if: ${{ !cancelled() && !failure() && needs.build1.result == 'success' }}
+    uses: ./.github/workflows/critical-stage.yml
+    with:
+      stage: 0
+      previous: >-
+        ${{ needs.build10.outputs.checkpoint || needs.build9.outputs.checkpoint ||
+            needs.build8.outputs.checkpoint || needs.build7.outputs.checkpoint ||
+            needs.build6.outputs.checkpoint || needs.build5.outputs.checkpoint ||
+            needs.build4.outputs.checkpoint || needs.build3.outputs.checkpoint ||
+            needs.build2.outputs.checkpoint || needs.build1.outputs.checkpoint }}

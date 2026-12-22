@@ -1,0 +1,179 @@
+name: Part II build stage
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        description: Positive build stage number, or zero for the final audits
+        type: number
+        required: true
+      previous:
+        description: Exact checkpoint from this run
+        type: string
+        default: ''
+      clean:
+        type: boolean
+        default: false
+    outputs:
+      checkpoint:
+        value: ${{ jobs.lean.outputs.checkpoint }}
+      complete:
+        value: ${{ jobs.lean.outputs.complete }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  lean:
+    if: github.repository == 'Humanize-Math/Humanize-Anderson' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+        working-directory: formalization/critical
+    env:
+      STAGE: ${{ inputs.stage }}
+      PREVIOUS: ${{ inputs.previous }}
+      LEAN_NUM_THREADS: '4'
+      MATHLIB_NO_CACHE_ON_UPDATE: '1'
+    outputs:
+      checkpoint: ${{ steps.build.outputs.checkpoint }}
+      complete: ${{ steps.build.outputs.complete }}
+    steps:
+      - name: Require a public repository and the included cache limit
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "${{ runner.environment }}" = github-hosted
+          gh api "repos/$GITHUB_REPOSITORY" | jq -e '.visibility == "public"'
+          gh api -H 'X-GitHub-Api-Version: 2026-03-10' "repos/$GITHUB_REPOSITORY/actions/cache/storage-limit" |
+            jq -e '.max_cache_size_gb | type == "number" and . > 0 and . <= 10'
+          # Only on this disposable Ubuntu VM. Lean needs room for 15,000+ modules.
+          if (( $(df --output=avail -BG . | tail -1 | tr -dc '0-9') < 28 )); then
+            sudo rm -rf -- /usr/local/lib/android/sdk
+          fi
+          df -h .
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Select a clean build or an incremental build
+        id: mode
+        env:
+          BEFORE: ${{ github.event.before }}
+          CLEAN: ${{ inputs.clean }}
+        run: |
+          set -euo pipefail
+          if [[ "$STAGE" != 1 ]]; then
+            [[ "$PREVIOUS" == critical-v1-Linux-X64-"$GITHUB_RUN_ID"-* ]]
+            echo "Continuing from $PREVIOUS"
+          elif [[ "$CLEAN" == true ]] || {
+            [[ "$GITHUB_EVENT_NAME" == push ]] &&
+            ! git diff --quiet "$BEFORE" HEAD -- ../../.github/workflows/critical-lean.yml \
+              ../../.github/workflows/critical-stage.yml ci/ lakefile.toml lake-manifest.json lean-toolchain
+          }; then
+            test ! -e .lake/build
+            echo "Clean build of $GITHUB_SHA. No project cache restored." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'incremental=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore only the preceding stage from this run
+        if: inputs.stage != 1
+        id: resume
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/critical/.lake/build
+          key: ${{ inputs.previous }}
+          fail-on-cache-miss: true
+
+      - name: Restore the latest Part II build for Lake to recheck
+        if: steps.mode.outputs.incremental == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/critical/.lake/build
+          key: critical-v1-Linux-X64-${{ github.run_id }}-${{ github.run_attempt }}-start
+          restore-keys: |
+            critical-v1-Linux-X64-
+
+      - name: Install elan
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan.tar.gz" | sha256sum -c -
+          tar -xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve the dependency graph and fetch the pinned Mathlib dependencies
+        env:
+          EXACT_HIT: ${{ steps.resume.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          if [[ "$STAGE" != 1 ]]; then test "$EXACT_HIT" = true; fi
+          lean --version
+          python3 ci/plan.py --stages 80 --out "$RUNNER_TEMP/plan"
+          mapfile -t libs < "$RUNNER_TEMP/plan/mathlib.txt"
+          lake exe cache get "${libs[@]}"
+          git diff --exit-code -- lake-manifest.json lean-toolchain lakefile.toml
+          df -h .
+
+      - name: Compile dependency batches with Lake
+        if: inputs.stage > 0
+        id: build
+        run: python3 ci/build.py
+
+      - name: Recheck the cache ceiling before saving
+        if: inputs.stage > 0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api -H 'X-GitHub-Api-Version: 2026-03-10' "repos/$GITHUB_REPOSITORY/actions/cache/storage-limit" |
+            jq -e '.max_cache_size_gb | type == "number" and . > 0 and . <= 10'
+          du -sh .lake/build
+          df -h .
+
+      - name: Pass Lake outputs and traces to the next job
+        if: inputs.stage > 0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/critical/.lake/build
+          key: ${{ steps.build.outputs.checkpoint }}
+
+      - name: Verify the full build checkpoint
+        if: inputs.stage == 0
+        run: python3 ci/build.py
+
+      - name: Audit Critical
+        if: inputs.stage == 0
+        run: |
+          set -euo pipefail
+          lake --no-ansi build +Critical 2>&1 | tee "$RUNNER_TEMP/critical.log"
+          grep -E 'Audited [0-9]+ modules, [0-9]+ safe declarations' "$RUNNER_TEMP/critical.log" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Audit PaperAlignment and theorem dependencies
+        if: inputs.stage == 0
+        run: |
+          set -euo pipefail
+          lake --no-ansi build +PaperAlignment.All 2>&1 | tee "$RUNNER_TEMP/paper.log"
+          grep -E 'PaperAlignment audited [0-9]+ modules, [0-9]+ safe declarations' "$RUNNER_TEMP/paper.log" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check both default Lake targets
+        if: inputs.stage == 0
+        run: lake --quiet build
+
+      - name: Audit the manuscript references and Appendix D.1
+        if: inputs.stage == 0
+        run: |
+          set -euo pipefail
+          lake env lean ReferenceAudit.lean 2>&1 | tee "$RUNNER_TEMP/references.log"
+          grep -E 'Theorem 1.1 axioms|Checked [0-9]+ declarations|heat_at_one_end.*depends on axioms' "$RUNNER_TEMP/references.log" >> "$GITHUB_STEP_SUMMARY"
+          grep -Eq 'Checked [0-9]+ declarations' "$RUNNER_TEMP/references.log"
+          git diff --exit-code

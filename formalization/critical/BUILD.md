@@ -22,6 +22,16 @@ files. Allow substantial time and disk space. Rerunning `lake build` reuses
 completed work. To start with the revised Theorem 1.1 and its dependencies,
 use `lake build +PaperAlignment.Edition`.
 
+## GitHub Actions
+
+[Critical Lean](https://github.com/Humanize-Math/Humanize-Anderson/actions/workflows/critical-lean.yml) runs on the public repository's main branch when the Part II Lean sources, build inputs, audits, reference index or shared Part I modules change. Manuscript and documentation edits alone do not trigger this workflow.
+
+To reproduce a fresh project build, select **Run workflow**, choose **main** and leave **Rebuild all project modules** enabled. This starts without any previous project outputs. The run uses the pinned Lean toolchain and downloads the official Mathlib cache for the required library imports. For an incremental build, clear that option. Lake checks cached targets against their sources and dependencies.
+
+The [planner](ci/plan.py) orders the local modules by their imports. Each [build job](ci/build.py) compiles batches with Lake, stopping between batches after about four hours. The next job resumes from the exact checkpoint passed by its predecessor. The final job checks the module list, builds the two audit targets in sequence, checks the default Lake build and runs the reference audit. Look for all three audit results in the final job summary. Unused build stages are skipped.
+
+The [workflow](../../.github/workflows/critical-lean.yml) uses standard GitHub-hosted Ubuntu runners. It checks that the repository is public and the Actions cache limit is at most 10 GB. It uses no uploaded artifacts or paid runners. If a checkpoint is missing, the job fails instead of trusting an unrelated build. A fresh run can recreate an evicted checkpoint.
+
 ## What Lake checks
 
 The default build runs the first two audits. To repeat them and run the
