@@ -30,7 +30,7 @@ To reproduce a fresh project build, select **Run workflow**, choose **main** and
 
 The [planner](ci/plan.py) orders the local modules by their imports. Each [build job](ci/build.py) compiles batches with Lake, stopping between batches after about four hours. The next job resumes from the exact checkpoint passed by its predecessor. The final job checks the module list, builds the two audit targets in sequence, checks the default Lake build and runs the reference audit. Look for all three audit results in the final job summary. Unused build stages are skipped.
 
-The [workflow](../../.github/workflows/critical-lean.yml) uses standard GitHub-hosted Ubuntu runners. It checks that the repository is public and the Actions cache limit is at most 10 GB. It uses no uploaded artifacts or paid runners. If a checkpoint is missing, the job fails instead of trusting an unrelated build. A fresh run can recreate an evicted checkpoint.
+The [workflow](../../.github/workflows/critical-lean.yml) uses standard GitHub-hosted Ubuntu runners. It requires a public repository and checks the 10 GB included cache limit before saving. When GitHub reports that paid expansion is unavailable, the workflow uses the default cache and verifies repository usage. GitHub may evict older entries to make room. It uses no uploaded artifacts or paid runners. If a checkpoint is missing, the job fails instead of trusting an unrelated build. A fresh run can recreate an evicted checkpoint.
 
 ## What Lake checks
 

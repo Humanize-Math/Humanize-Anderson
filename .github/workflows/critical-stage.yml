@@ -42,26 +42,23 @@ jobs:
       checkpoint: ${{ steps.build.outputs.checkpoint }}
       complete: ${{ steps.build.outputs.complete }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
       - name: Require a public repository and the included cache limit
-        working-directory: ${{ runner.temp }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "${{ runner.environment }}" = github-hosted
-          gh api "repos/$GITHUB_REPOSITORY" | jq -e '.visibility == "public"'
-          gh api -H 'X-GitHub-Api-Version: 2026-03-10' "repos/$GITHUB_REPOSITORY/actions/cache/storage-limit" |
-            jq -e '.max_cache_size_gb | type == "number" and . > 0 and . <= 10'
+          bash ci/free-cache.sh
           # Only on this disposable Ubuntu VM. Lean needs room for 15,000+ modules.
           if (( $(df --output=avail -BG . | tail -1 | tr -dc '0-9') < 28 )); then
             sudo rm -rf -- /usr/local/lib/android/sdk
           fi
           df -h .
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
 
       - name: Select a clean build or an incremental build
         id: mode
@@ -135,8 +132,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api -H 'X-GitHub-Api-Version: 2026-03-10' "repos/$GITHUB_REPOSITORY/actions/cache/storage-limit" |
-            jq -e '.max_cache_size_gb | type == "number" and . > 0 and . <= 10'
+          bash ci/free-cache.sh
           du -sh .lake/build
           df -h .
 
