@@ -36,7 +36,11 @@ Each statement number links to the paper. The last column gives starting points 
 
 ## Scope of verification
 
-The local checks passed with Lean 4.19.0 using previously compiled dependencies. The module audits covered [9,867 critical modules](Critical.lean) and [4,158 supplementary modules](PaperAlignment/All.lean). The [reference audit](ReferenceAudit.lean) checked 1,857 distinct declaration names and their proof dependencies. Only `propext`, `Classical.choice` and `Quot.sound` were found. See the [build guide](BUILD.md) for the two module audits and the separate reference check. An independent build from a clean checkout and a mathematical comparison of the statements are welcome.
+[GitHub Actions](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/51051711973) built Part II and its required Part I modules from source at [`9aca95b1`](https://github.com/Humanize-Math/Humanize-Anderson/commit/9aca95b120bb3bd43d94899bebb4e720eb2afd2b). The build used Lean 4.19.0 and the official cache for the pinned Mathlib version. It started with no compiled project files. Each subsequent stage used a checkpoint from the same run.
+
+[All three audits passed](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/51051711973/job/158143189131). The [critical module audit](Critical.lean) covered 217,788 safe declarations in 9,867 modules. The [supplementary audit](PaperAlignment/All.lean) covered 107,741 safe declarations in 4,158 modules. The [reference audit](ReferenceAudit.lean) checked 1,857 distinct declaration names and their proof dependencies. The proof of Theorem 1.1 uses 845 of these declarations.
+
+The audits found only `propext`, `Classical.choice` and `Quot.sound`. See the [build guide](BUILD.md) to reproduce the checks.
 
 [References.tsv](References.tsv) records source line numbers in [the TeX file](../../Anderson4D-II-Critical.tex), the cited token, the resolved declaration when applicable, the repository path and the role of the reference. The label `main` marks a dependency of the formal Theorem 1.1. The label `additional` includes results proved separately, and `file` denotes a file reference. To see the annotations typeset, uncomment `\formalnotestrue` in a local copy of the TeX source before compiling. This changes pagination.
 

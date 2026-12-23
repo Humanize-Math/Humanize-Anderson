@@ -37,7 +37,7 @@ Both formalizations use Lean 4.19.0. The axiom audits found only `propext`, `Cla
 | Part | Lean sources and instructions | Verification |
 | --- | --- | --- |
 | I · Subcritical | [Source guide](formalization/subcritical/README.md) · [Build and audits](formalization/subcritical/README.md#build-and-audit) | The build and both audits passed on [GitHub Actions](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/50460333427/job/155698214055). |
-| II · Critical | [Source guide](formalization/critical/README.md) · [Build and audits](formalization/critical/BUILD.md) · [Reference index](formalization/critical/References.tsv) | Local Lean checks and axiom audits passed using previously compiled dependencies. |
+| II · Critical | [Source guide](formalization/critical/README.md) · [Build and audits](formalization/critical/BUILD.md) · [Reference index](formalization/critical/References.tsv) | The [clean build](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/51051711973) and [all three audits](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/51051711973/job/158143189131) passed on GitHub Actions. |
 
 We welcome independent builds and comparisons of the Lean statements with the mathematical manuscripts.
 
