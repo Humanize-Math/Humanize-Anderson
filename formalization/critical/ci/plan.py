@@ -3,7 +3,7 @@
 
 Run from formalization/critical with Python 3.11 or later. Each numbered
 .targets file supplies one argument per line to lake build. Keep the two
-large audit modules and the reference audit for the final job.
+large audit modules, reference audit and review checks for the final job.
 """
 
 import argparse
@@ -13,7 +13,8 @@ import re
 import tomllib
 
 
-AUDITS = ("Critical", "PaperAlignment.All", "ReferenceAudit")
+REVIEW = ("MainTheorems", "Audit")
+AUDITS = ("Critical", "PaperAlignment.All", "ReferenceAudit", *REVIEW)
 MODULE = r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*"
 
 
@@ -55,6 +56,8 @@ def sources(root):
     support = next(lib for lib in config["lean_lib"] if lib["name"] == "CriticalSupport")
     if extra != set(support["roots"]):
         raise ValueError("CriticalSupport.roots must list the extra FixedMass and PAM4D files")
+    for name in REVIEW:
+        paths[name] = root.parent.parent / "checks/main-theorems" / (name + ".lean")
     return paths
 
 
@@ -62,7 +65,9 @@ def graph(root):
     paths = sources(root)
     # Include every local file in the Part II package even if a future
     # source has not yet been imported by either module audit.
-    pending = [m for m, p in paths.items() if p.is_relative_to(root)]
+    # Build the review imports in batches, including additional Part I
+    # modules. The two review files themselves are always checked from source.
+    pending = [m for m, p in paths.items() if p.is_relative_to(root)] + list(REVIEW)
     deps = {}
     mathlib = set()
     while pending:

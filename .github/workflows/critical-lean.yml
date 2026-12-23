@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/critical-*.yml'
+      - 'checks/main-theorems/**/*.lean'
       - 'formalization/critical/**/*.lean'
       - 'formalization/critical/ci/**'
       - 'formalization/critical/References.tsv'

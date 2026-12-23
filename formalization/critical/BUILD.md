@@ -24,13 +24,17 @@ use `lake build +PaperAlignment.Edition`.
 
 ## GitHub Actions
 
-[Critical Lean](https://github.com/Humanize-Math/Humanize-Anderson/actions/workflows/critical-lean.yml) runs on the public repository's main branch when the Part II Lean sources, build inputs, audits, reference index or shared Part I modules change. Manuscript and documentation edits alone do not trigger this workflow.
+[Critical Lean](https://github.com/Humanize-Math/Humanize-Anderson/actions/workflows/critical-lean.yml) runs on the public repository's main branch when the Part II Lean sources, build inputs, audits, reference index, shared Part I modules or [main theorem checks](../../checks/main-theorems/) change. Manuscript and documentation edits alone do not trigger this workflow.
 
-To reproduce a fresh project build, select **Run workflow**, choose **main** and leave **Rebuild all project modules** enabled. This starts without any previous project outputs. The run uses the pinned Lean toolchain and downloads the official Mathlib cache for the required library imports. For an incremental build, clear that option. Lake checks cached targets against their sources and dependencies.
+To reproduce a fresh project build, select **Run workflow**, choose **main** and leave **Rebuild all project modules** enabled. This starts without any previous project outputs. The run uses the pinned Lean toolchain and downloads the official Mathlib cache for the required library imports. For an incremental build, clear that option. Lake checks cached targets against their sources and dependencies. On pushes, the workflow can reuse earlier builds even when the workflow itself changes. A change to the Part II Lake configuration, manifest or toolchain forces a clean build.
 
-The [planner](ci/plan.py) orders the local modules by their imports. Each [build job](ci/build.py) compiles batches with Lake, stopping between batches after about four hours. The next job resumes from the exact checkpoint passed by its predecessor. The final job checks the module list, builds the two audit targets in sequence, checks the default Lake build and runs the reference audit. Look for all three audit results in the final job summary. Unused build stages are skipped.
+The [planner](ci/plan.py) orders the local modules by their imports. Each [build job](ci/build.py) compiles batches with Lake, stopping between batches after about four hours. The next job resumes from the exact checkpoint passed by its predecessor. The final job verifies the module list, compiles the three main theorem checks from source, audits their axioms and proof dependencies, builds the two module audit targets, checks the default Lake build and runs the reference audit. The job summary lists the results for each review theorem and the three Part II audits. Unused build stages are skipped.
 
 The [workflow](../../.github/workflows/critical-lean.yml) uses standard GitHub-hosted Ubuntu runners. It requires a public repository and checks the 10 GB included cache limit before saving. When GitHub reports that paid expansion is unavailable, the workflow uses the default cache and verifies repository usage. GitHub may evict older entries to make room. It uses no uploaded artifacts or paid runners. If a checkpoint is missing, the job fails instead of trusting an unrelated build. A fresh run can recreate an evicted checkpoint.
+
+## Main theorem checks
+
+The [planner](ci/plan.py) includes the Part I imports needed by [MainTheorems.lean](../../checks/main-theorems/MainTheorems.lean). Incremental builds can restore missing modules from a matching Part I cache when the toolchain and dependency revisions agree. Lake rechecks the combined dependencies. The final job compiles the review file to a fresh temporary directory and runs [Audit.lean](../../checks/main-theorems/Audit.lean) against that output. See the [reproduction instructions](../../checks/main-theorems/README.md#reproducing-the-checks).
 
 ## What Lake checks
 

@@ -79,6 +79,10 @@ Codex wrote [MainTheorems.lean](MainTheorems.lean) as a separate file that impor
 
 The local run used Lean 4.19.0 with previously compiled dependencies. It left the manuscripts and project proofs unchanged. A comparison of the local sources reached through the imports with the reviewed commit found that all 13,472 project source files matched after normalizing line endings. All three checks passed. The [original local log](MainTheorems.log) reports only `propext`, `Classical.choice` and `Quot.sound` for each declaration. The GitHub Actions links above document the original project builds and audits.
 
+## Automated checks
+
+[Critical Lean](https://github.com/Humanize-Math/Humanize-Anderson/actions/workflows/critical-lean.yml) runs on changes to these Lean files or their project dependencies on the main branch. Its final job compiles [MainTheorems.lean](MainTheorems.lean) and runs [Audit.lean](Audit.lean) on the newly compiled module. The audit inspects each theorem separately. It fails if a theorem is missing, a required proof dependency is absent, or an axiom other than `propext`, `Classical.choice` or `Quot.sound` occurs. The summary records all three results. The [local log](MainTheorems.log) preserves the original review run.
+
 ## Reproducing the checks
 
 Start at the repository root with [elan and the project prerequisites](../../formalization/critical/BUILD.md) installed. Part II's Lake configuration also makes the Part I sources available. The following commands build the modules imported by the check file and run it using the pinned toolchain.
@@ -88,6 +92,15 @@ cd formalization/critical
 lake exe cache get
 lake build +FixedMass.PhysicalFixedMassV9Uniform +FixedMass.PhysicalFixedMassNativeNoiseTest +FixedMass.PhysicalFixedMassIndependentObservable +PaperAlignment.ShapeIntroduction +PaperAlignment.RealFiniteClosed
 lake env lean --root=../../checks/main-theorems ../../checks/main-theorems/MainTheorems.lean
+```
+
+To run the additional dependency and axiom checks in a Bash shell, stay in `formalization/critical` and run the following commands.
+
+```sh
+review=../../checks/main-theorems
+out=$(mktemp -d)
+lake env lean --root="$review" -o "$out/MainTheorems.olean" "$review/MainTheorems.lean" &&
+  LEAN_PATH="$out${LEAN_PATH:+:$LEAN_PATH}" lake env lean --root="$review" "$review/Audit.lean"
 ```
 
 A first build can take several hours. Compare the three `#print axioms` results with the [recorded output](MainTheorems.log). The order of the axiom names is immaterial.

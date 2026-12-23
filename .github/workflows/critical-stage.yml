@@ -67,13 +67,13 @@ jobs:
           CLEAN: ${{ inputs.clean }}
         run: |
           set -euo pipefail
+          # Workflow edits can reuse dependencies. We replan and run Lake on every batch.
           if [[ "$STAGE" != 1 ]]; then
             [[ "$PREVIOUS" == critical-v1-Linux-X64-"$GITHUB_RUN_ID"-* ]]
             echo "Continuing from $PREVIOUS"
           elif [[ "$CLEAN" == true ]] || {
             [[ "$GITHUB_EVENT_NAME" == push ]] &&
-            ! git diff --quiet "$BEFORE" HEAD -- ../../.github/workflows/critical-lean.yml \
-              ../../.github/workflows/critical-stage.yml ci/ lakefile.toml lake-manifest.json lean-toolchain
+            ! git diff --quiet "$BEFORE" HEAD -- lakefile.toml lake-manifest.json lean-toolchain
           }; then
             test ! -e .lake/build
             echo "Clean build of $GITHUB_SHA. No project cache restored." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -98,6 +98,25 @@ jobs:
           key: critical-v1-Linux-X64-${{ github.run_id }}-${{ github.run_attempt }}-start
           restore-keys: |
             critical-v1-Linux-X64-
+
+      - name: Restore shared Part I modules for Lake to recheck
+        if: steps.mode.outputs.incremental == 'true'
+        id: part1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/subcritical/.lake/build
+          key: subcritical-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formalization/subcritical/lean-toolchain', 'formalization/subcritical/lake*') }}-${{ hashFiles('formalization/subcritical/**/*.lean') }}
+
+      - name: Fill gaps in the Part II cache from the matching Part I build
+        if: steps.part1.outputs.cache-hit == 'true'
+        run: |
+          set -euo pipefail
+          if cmp -s lean-toolchain ../subcritical/lean-toolchain &&
+             diff -q <(jq -S 'del(.name)' lake-manifest.json) <(jq -S 'del(.name)' ../subcritical/lake-manifest.json); then
+            # Copy only missing outputs. Lake checks every target again below.
+            mkdir -p .lake/build/lib/lean
+            rsync -a --ignore-existing ../subcritical/.lake/build/lib/lean/{FixedMass,PAM4D} .lake/build/lib/lean/
+          fi
 
       - name: Install elan
         working-directory: ${{ runner.temp }}
@@ -146,6 +165,28 @@ jobs:
       - name: Verify the full build checkpoint
         if: inputs.stage == 0
         run: python3 ci/build.py
+
+      - name: Compile the three main theorem checks
+        if: inputs.stage == 0
+        run: |
+          set -euo pipefail
+          review=../../checks/main-theorems
+          mkdir -p "$RUNNER_TEMP/review"
+          lake env lean --root="$review" -o "$RUNNER_TEMP/review/MainTheorems.olean" "$review/MainTheorems.lean"
+
+      - name: Audit the axioms and proof dependencies of all three checks
+        if: inputs.stage == 0
+        run: |
+          set -euo pipefail
+          review=../../checks/main-theorems
+          export LEAN_PATH="$RUNNER_TEMP/review${LEAN_PATH:+:$LEAN_PATH}"
+          lake env lean --root="$review" "$review/Audit.lean" 2>&1 | tee "$RUNNER_TEMP/review/audit.log"
+          echo '### Main theorem checks' >> "$GITHUB_STEP_SUMMARY"
+          for theorem in partI partII previousPartII; do
+            grep -F "Verified MainTheoremReview.$theorem with axioms " "$RUNNER_TEMP/review/audit.log" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+          done
+          git diff --exit-code
 
       - name: Audit Critical
         if: inputs.stage == 0

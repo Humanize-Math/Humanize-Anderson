@@ -1,4 +1,4 @@
-"""Compile complete batches, leaving the three audits to a fresh final job."""
+"""Compile complete batches, leaving the audits to a fresh final job."""
 
 import json
 import os
