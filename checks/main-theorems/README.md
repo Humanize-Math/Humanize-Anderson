@@ -81,7 +81,7 @@ The local run used Lean 4.19.0 with previously compiled dependencies. It left th
 
 ## Automated checks
 
-[Critical Lean](https://github.com/Humanize-Math/Humanize-Anderson/actions/workflows/critical-lean.yml) runs on changes to these Lean files or their project dependencies on the main branch. Its final job compiles [MainTheorems.lean](MainTheorems.lean) and runs [Audit.lean](Audit.lean) on the newly compiled module. The audit inspects each theorem separately. It fails if a theorem is missing, a required proof dependency is absent, or an axiom other than `propext`, `Classical.choice` or `Quot.sound` occurs. The summary records all three results. The [local log](MainTheorems.log) preserves the original review run.
+[Critical Lean](https://github.com/Humanize-Math/Humanize-Anderson/actions/workflows/critical-lean.yml) runs on changes to these Lean files or their project dependencies on the main branch. Its final job compiles [MainTheorems.lean](MainTheorems.lean) and runs [Audit.lean](Audit.lean) on the newly compiled module. The audit inspects each theorem separately. It fails if a theorem is missing, a required proof dependency is absent, or an axiom other than `propext`, `Classical.choice` or `Quot.sound` occurs. All three checks [passed on GitHub Actions](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/51220753422/job/158229868749) at [commit 2ee2ea85](https://github.com/Humanize-Math/Humanize-Anderson/commit/2ee2ea8596bce39b1e457367e64eb2864817e74a). The [local log](MainTheorems.log) preserves the original review run.
 
 ## Reproducing the checks
 
