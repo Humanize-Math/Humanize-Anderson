@@ -27,7 +27,7 @@ Each manuscript can be read and compiled on its own. GPT-6.3 Astra generated the
 
 ## Lean Formalization
 
-**The main theorems of both Part I and Part II have been formally proved in Lean 4.**
+**The main theorems of Part I and Part II (Theorem 1.1 in each manuscript) have been fully proved in Lean 4.** Both proofs use only the model and parameter conditions stated in the respective manuscripts. Neither relies on any additional unproved mathematical assumption or takes an external theorem as a hypothesis.
 
 - **Part I (Subcritical) — Completed.** The proof of [Theorem 1.1](formalization/subcritical/FixedMass/PhysicalFixedMassV9Uniform.lean#L24) covers the full fixed subcritical regime. A separate proof establishes the [counterterm shift in §11.1](formalization/subcritical/FixedMass/ShiftFromMain.lean#L19).
 - **Part II (Critical) — Completed.** The formalization covers [Theorem 1.1](formalization/critical/PaperAlignment/Edition.lean#L80) and all other [main results of Section 1](formalization/critical/README.md#section-1-by-statement), including universality, parameter recovery and mutual singularity of the limiting laws.
