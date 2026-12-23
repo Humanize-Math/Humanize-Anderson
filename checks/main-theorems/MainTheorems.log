@@ -1,0 +1,3 @@
+'MainTheoremReview.partI' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MainTheoremReview.partII' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MainTheoremReview.previousPartII' depends on axioms: [propext, Classical.choice, Quot.sound]

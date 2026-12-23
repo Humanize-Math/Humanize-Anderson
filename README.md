@@ -39,6 +39,8 @@ Both formalizations use Lean 4.19.0. The axiom audits found only `propext`, `Cla
 | I · Subcritical | [Source guide](formalization/subcritical/README.md) · [Build and audits](formalization/subcritical/README.md#build-and-audit) | The build and both audits passed on [GitHub Actions](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/50460333427/job/155698214055). |
 | II · Critical | [Source guide](formalization/critical/README.md) · [Build and audits](formalization/critical/BUILD.md) · [Reference index](formalization/critical/References.tsv) | The [clean build](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/51051711973) and [all three audits](https://github.com/Humanize-Math/Humanize-Anderson/actions/runs/51051711973/job/158143189131) passed on GitHub Actions. |
 
+**Comparing the manuscripts with Lean.** The [point-by-point review](checks/main-theorems/README.md) compares Theorem 1.1 in each part with its Lean statement and traces the universality result from the earlier Part II to the revised paper. Codex wrote [three Lean checks](checks/main-theorems/MainTheorems.lean) that derive these conclusions from the published proofs. All three passed locally with Lean 4.19.0. The [run log](checks/main-theorems/MainTheorems.log) lists the axioms for each check.
+
 We welcome independent builds and comparisons of the Lean statements with the mathematical manuscripts.
 
 ## The renormalization group method
